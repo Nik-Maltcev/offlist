@@ -31,7 +31,7 @@ test('unusual wording and uncertain meaning stay visible in default mode',()=>{
  assert.equal(assess(post,{...filters,role:'Lawyer'},now),null);
 });
 test('semantic hiring survives strict mode even without keyword match',()=>{
- const semantic={...post,analysis:{role:filters.role,kind:'hiring',confidence:0.95,evidence:'Send portfolios.',relevance:'match',roleConfidence:0.95,roleEvidence:'product design team',reason:'Команда приглашает прислать портфолио'}};
+ const semantic={...post,analysis:{role:filters.role,kind:'hiring',confidence:0.95,evidence:'Send portfolios.',relevance:'match',relevanceConfidence:0.95,roleEvidence:'product design team',reason:'Команда приглашает прислать портфолио'}};
  const result=assess(semantic,{...filters,hiringOnly:true},now);
  assert.ok(result?.isHiring);assert.ok(result.reasons.some(reason=>reason.includes('по смыслу')));
 });
@@ -59,7 +59,7 @@ test('semantic provider contract returns usable evidence and keeps credentials i
   assert.equal(request.response_format.type,'json_object');assert.equal(request.thinking.type,'disabled');
   assert.ok(request.max_tokens<=4096);
   assert.ok(request.messages[0].content.includes('TWO separate questions'));
-  return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({posts:[{index:0,kind:'hiring',confidence:0.9,relevance:'match',roleConfidence:0.95,roleEvidence:'product design team',evidence:'Send portfolios.',reason:'Команда зовёт специалиста'}]})}}],usage:{prompt_tokens:10,completion_tokens:20}}));
+  return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({posts:[{index:0,kind:'hiring',confidence:0.9,relevance:'match',relevanceConfidence:0.95,roleEvidence:'product design team',evidence:'Send portfolios.',reason:'Команда зовёт специалиста'}]})}}],usage:{prompt_tokens:10,completion_tokens:20}}));
  });
  const result=await analyzePosts([post],filters.role,'test-only-secret');
  assert.equal(result.posts[0].analysis.kind,'hiring');assert.equal(result.posts[0].analysis.evidence,'Send portfolios.');

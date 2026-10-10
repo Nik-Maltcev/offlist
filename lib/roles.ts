@@ -72,7 +72,7 @@ function familyFor(role:string) {const key=titleKey(role);return families.find(g
 export function automaticAliases(role:string) {return (familyFor(role)??[]).filter(title=>fold(title)!==fold(role));}
 export function expandedTerms(role:string,aliases:string) {return uniqueTerms([role,...aliases.split(','),...automaticAliases(role)]).slice(0,24);}
 export function searchTerms(role:string,aliases:string,language:string) {
- const all=expandedTerms(role,aliases);
+ const all=expandedTerms(role,aliases).filter(term=>fold(term)!==fold(role));
  const latin=all.filter(term=>!/[а-я]/i.test(term)),cyrillic=all.filter(term=>/[а-я]/i.test(term));
  // Keep the user's role first; alternate languages so neither consumes the cap.
  const selected=[role.trim()];

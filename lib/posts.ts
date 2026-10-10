@@ -37,9 +37,9 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   const text=p.text.toLowerCase();const reasons:string[]=[];const matched=terms(f).find(t=>matchesTerm(p.text,t));
   const retrievedForRole=!!p.searchRole&&fold(p.searchRole)===fold(f.role);
   const ai=p.analysis&&fold(p.analysis.role)===fold(f.role)?p.analysis:undefined;
-  const roleMatch=!!ai&&ai.relevance==='match'&&(ai.roleConfidence??0)>=0.7&&!!ai.roleEvidence;
-  const roleDifferent=!!ai&&ai.relevance==='different'&&(ai.roleConfidence??0)>=0.8&&!!ai.roleEvidence;
-  const aiHiring=!!ai&&ai.kind==='hiring'&&ai.confidence>=0.7&&!!ai.evidence&&roleMatch;
+  const roleMatch=!!ai&&ai.relevance==='match'&&(ai.relevanceConfidence??0)>=0.7&&!!ai.roleEvidence;
+  const roleDifferent=!!ai&&ai.relevance==='different'&&(ai.relevanceConfidence??0)>=0.8&&!!ai.roleEvidence;
+  const aiHiring=!!ai&&ai.kind==='hiring'&&ai.confidence>=0.7&&!!ai.evidence&&roleMatch&&ai.roleEvidenceSource!=='url';
   if(roleDifferent)return null;
   if(!matched&&!retrievedForRole&&!aiHiring)return null;
   const verifiedExclusion=!!ai?.evidence&&ai.confidence>=0.8&&['seeking','closed','discussion','unrelated'].includes(ai.kind);
@@ -52,6 +52,6 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   const isRemote=/(?:remote|удал[её]н|дистанцион)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н)/iu.test(p.text);
   if(f.remote&&!isRemote)return null;
   const isHR=hr.test(p.headline);if(f.hrOnly&&!isHR)return null;
-  reasons.push(matched?`Роль или синоним: ${matched}`:'Найден поиском LinkedIn по этой роли; соответствие нужно проверить');if(ai)reasons.push(`DeepSeek: ${ai.reason}`);if(aiHiring)reasons.push('Модель определила найм по смыслу');else if(isHiring)reasons.push('Есть формулировка о найме');else reasons.push('Нет стандартной фразы о найме — пост оставлен для ручной проверки');if(isSeeking)reasons.push('Есть признаки поиска работы автором; контекст нужно проверить');if(isHR)reasons.push('В профиле автора есть HR / Recruiting');if(isRemote)reasons.push('Указана удалённая работа');
+  reasons.push(matched?`Роль или синоним: ${matched}`:'Найден поиском LinkedIn по этой роли; соответствие нужно проверить');if(ai)reasons.push(`DeepSeek: ${ai.reason}`);if(aiHiring)reasons.push('Модель определила найм по смыслу');else if(isHiring)reasons.push('Есть формулировка о найме');else reasons.push('Найм по выбранной профессии пока не подтверждён — пост оставлен для проверки');if(isSeeking)reasons.push('Есть признаки поиска работы автором; контекст нужно проверить');if(isHR)reasons.push('В профиле автора есть HR / Recruiting');if(isRemote)reasons.push('Указана удалённая работа');
   return {...p,reasons,score:(isHiring?3:0)+(isHR?1:0)+(isRemote?1:0),isHiring:isHiring&&!isSeeking};
 }

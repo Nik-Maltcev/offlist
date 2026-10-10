@@ -23,7 +23,7 @@ test('local filters require geography, remote terms and HR headline',()=>{
  assert.equal(assess({...p,text:'We are hiring a designer. No remote.'},{...filters,remote:true},now),null);
 });
 test('query expansion caps paid requests and supports any role',()=>{
- assert.equal(queries({role:'accountant',aliases:'бухгалтер'},'both').length,4);
+ assert.deepEqual(queries({role:'accountant',aliases:'бухгалтер'},'both'),['accountant','бухгалтер']);
  assert.equal(queries({role:'a',aliases:'b,c,d,e,f'},'both').length,6);
 });
 test('HarvestAPI response preserves post URL, author headline and publication date',()=>{

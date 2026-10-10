@@ -5,15 +5,15 @@ export const APIFY_ROOT = 'https://api.apify.com/v2';
 export const MAX_POSTS_PER_QUERY = 20;
 export const MAX_RUN_COST_USD = 0.30;
 export type SearchInput = {role:string; aliases:string; language:string; days:number};
-export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number};
+export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
 export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
 const encoder = new TextEncoder();
 
 export function validSearchInput(b:any): b is SearchInput {
  return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both'].includes(b.language) && [0,1,7,30].includes(b.days);
 }
-export function actorInput(b:SearchInput) {
- return {searchQueries:queries(b,b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',30:'month'} as Record<number,string>)[b.days],sortBy:'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
+export function actorInput(b:SearchInput,aliases:string[]=[]) {
+ return {searchQueries:queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',30:'month'} as Record<number,string>)[b.days],sortBy:'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
 }
 function encode(bytes:Uint8Array) {return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function decode(s:string) {return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}

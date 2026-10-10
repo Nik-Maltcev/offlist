@@ -2,6 +2,9 @@ import { expandedTerms, searchTerms, matchesTerm, fold } from './roles.ts';
 import type { Analysis } from './deepseek.ts';
 export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; demo?:boolean; searchRole?:string; analysis?:Analysis };
 export type Filters = { role:string; aliases:string; location:string; days:number; remote:boolean; hrOnly:boolean; hiringOnly:boolean };
+export function mergePosts(existing:Post[],incoming:Post[]) {
+ const seen=new Set(existing.map(p=>p.id));return [...existing,...incoming.filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;})];
+}
 const hiring = /(?:ищем|ищет|приглашаем|требуется|требуются|ваканси[яиюй]|открыт[аы]?\s+(?:позици|ваканси)|в\s+поиске\s+(?:коллег|специалист)|присоединяйтесь|we(?:['’]re| are) hiring|i(?:['’]m| am) hiring|looking for (?:a |an )?(?:new |talented )|join (?:our|the) team|open (?:role|position)|hiring|vacancy|vacancies)/iu;
 const seeking = /(?:ищу\s+(?:работу|новую\s+работу|ваканси|новые\s+возможности)|в\s+поиске\s+(?:работы|новой\s+работы)|open\s+to\s+work|looking\s+for\s+(?:a\s+|my\s+next\s+)?(?:job|opportunit|new\s+role))/iu;
 const closed = /(?:вакансия\s+закрыта|позиция\s+закрыта|position\s+(?:is\s+)?filled|no longer hiring)/iu;
@@ -15,7 +18,7 @@ export function queries(f: Pick<Filters,'role'|'aliases'>, language:string) {
   if(titles.length>=4){
     const translated=titles.find(title=>!/[а-я]/i.test(title))??titles[0];
     const target=fold(translated)===fold(titles[0])?quote(translated):`(${quote(translated)} OR ${quote(titles[0])})`;
-    selected[selected.length-1]=`${target} AND (hiring OR vacancy OR вакансия OR ищем OR "join our team")`;
+    selected[selected.length-1]=`${target} AND (hiring OR вакансия OR ищем OR "join our team")`;
   }
   return selected;
 }

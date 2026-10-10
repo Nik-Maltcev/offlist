@@ -1,16 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actorInput, validSearchInput, signJob, readJob, apifyFetch} from '../lib/apify.ts';
+import {actorInput, validSearchInput, signJob, readJob, apifyFetch, datasetPage} from '../lib/apify.ts';
 const input={role:'Designer',aliases:'дизайнер',language:'both',days:7};
 test('limits collection and passes selected freshness to Apify',()=>{
  const body=actorInput({...input,aliases:'a,b,c,d,e,f'});
- assert.equal(body.searchQueries.length,6);assert.equal(body.maxPosts,20);
+ assert.equal(body.searchQueries.length,6);assert.equal(body.maxPosts,500);
  assert.equal(body.postedLimit,'week');assert.equal(body.sortBy,'date');
  assert.equal(body.scrapeComments,false);assert.equal(body.scrapeReactions,false);
  assert.equal(body.profileScraperMode,'short');
  for(const [days,value] of [[0,'any'],[1,'24h'],[30,'month']])assert.equal(actorInput({...input,days}).postedLimit,value);
  assert.ok(validSearchInput(input));
  for(const value of [null,{...input,days:999},{...input,role:''},{...input,language:'x'}])assert.equal(validSearchInput(value),false);
+});
+test('reads all 500 dataset records across pages, including records after the old 120 cap',async t=>{
+ const rows=Array.from({length:500},(_,id)=>({id,content:'Post '+id}));const offsets=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  const u=new URL(url);
+  if(u.pathname.endsWith('/items')){const offset=Number(u.searchParams.get('offset')),limit=Number(u.searchParams.get('limit'));offsets.push(offset);return new Response(JSON.stringify(rows.slice(offset,offset+limit)));}
+  return new Response(JSON.stringify({data:{itemCount:500}}));
+ });
+ let offset=0,total;const received=[];
+ for(;;){const page=await datasetPage('example',offset,total,'test-only-secret');received.push(...page.rows);offset=page.nextOffset;total=page.total;if(page.done)break;}
+ assert.equal(received.length,500);assert.equal(received[499].content,'Post 499');assert.deepEqual(offsets,[0,100,200,300,400]);
+});
+test('an empty page before the dataset ends is reported instead of silently losing posts',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response('[]'));
+ await assert.rejects(()=>datasetPage('example',100,500,'test-only-secret'),/пустую страницу/);
 });
 test('polling token is bound to user, expires and rejects tampering',async()=>{
  const secret='test-only-secret';

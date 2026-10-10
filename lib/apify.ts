@@ -2,10 +2,10 @@ import { queries } from './posts.ts';
 
 export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
 export const APIFY_ROOT = 'https://api.apify.com/v2';
-export const MAX_POSTS_PER_QUERY = 20;
-export const MAX_RUN_COST_USD = 0.30;
+export const MAX_POSTS_PER_QUERY = 500;
+export const DATASET_PAGE_SIZE = 100;
 export type SearchInput = {role:string; aliases:string; language:string; days:number};
-export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
+export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
 export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
 const encoder = new TextEncoder();
 
@@ -30,8 +30,19 @@ export async function readJob(token:string,secret:string,userId:string,now=Date.
   if(!await crypto.subtle.verify('HMAC',await signingKey(secret),decode(parts[1]),encoder.encode(parts[0])))return null;
   const job=JSON.parse(new TextDecoder().decode(decode(parts[0])));
   if(job.userId!==userId||typeof job.expires!=='number'||job.expires<now||!/^\w{17}$/.test(job.runId)||!Array.isArray(job.queries)||typeof job.key!=='string')return null;
+  if(job.offset!==undefined&&(!Number.isSafeInteger(job.offset)||job.offset<0))return null;
+  if(job.total!==undefined&&(!Number.isSafeInteger(job.total)||job.total<0))return null;
   return job;
  }catch{return null;}
+}
+export async function datasetPage(datasetId:string,offset:number,total:number|undefined,secret:string) {
+ const count=total??(await apifyFetch<{data:{itemCount:number}}>('/datasets/'+datasetId,secret)).data.itemCount;
+ if(!Number.isSafeInteger(count)||count<0)throw new Error('Не удалось определить размер выдачи Apify.');
+ const rows=await apifyFetch<unknown[]>('/datasets/'+datasetId+'/items?format=json&offset='+offset+'&limit='+DATASET_PAGE_SIZE,secret);
+ if(!Array.isArray(rows))throw new Error('Apify не вернул список постов.');
+ if(!rows.length&&offset<count)throw new Error('Apify вернул пустую страницу до конца выдачи. Уже полученные посты сохранены.');
+ const nextOffset=offset+rows.length;
+ return {rows,total:count,nextOffset,done:nextOffset>=count};
 }
 export async function apifyFetch<T=unknown>(path:string,secret:string,options:RequestInit={}):Promise<T> {
  const headers=new Headers(options.headers);headers.set('Authorization',`Bearer ${secret}`);

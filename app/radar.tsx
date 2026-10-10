@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Search, Radar as RadarIcon, Bookmark, ArrowUpRight, SlidersHorizontal, Upload, X, Check, ArrowRight, Radio, ChevronDown } from 'lucide-react';
-import { assess, normalize, queries, type Filters, type Post } from '../lib/posts';
+import { assess, normalize, queries, mergePosts, type Filters, type Post } from '../lib/posts';
 import { automaticAliases } from '../lib/roles';
 import { demoPosts } from '../lib/demo';
 const initial:Filters={role:'Product Designer',aliases:'',location:'',days:7,remote:false,hrOnly:false,hiringOnly:false};
 const examples=[['Product Designer','продуктовый дизайнер'],['Python','python разработчик'],['Маркетолог','маркетолога'],['Data Analyst','аналитик данных']];
-type SearchResponse={error?:string;pending?:boolean;job?:string;posts:Post[];cached?:boolean;costUsd?:number;queries?:string[];aliases?:string[];planSource?:string;warning?:string;aiUsage?:{promptTokens:number;completionTokens:number}};
+type SearchResponse={error?:string;pending?:boolean;job?:string;posts?:Post[];progress?:{processed:number;total:number};cached?:boolean;costUsd?:number;queries?:string[];aliases?:string[];planSource?:string;warning?:string;aiUsage?:{promptTokens:number;completionTokens:number}};
 export default function Radar(){
  const [filters,setFilters]=useState(initial),[language,setLanguage]=useState('both'),[posts,setPosts]=useState<Post[]>([]),[source,setSource]=useState('demo'),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState<Post[]>([]),[tab,setTab]=useState('search'),[modal,setModal]=useState(false),[json,setJson]=useState(''),[sort,setSort]=useState('signals'),[requestInfo,setRequestInfo]=useState('');
  const [deepseekReady,setDeepseekReady]=useState(false),[generated,setGenerated]=useState<{role:string;aliases:string[];queries:string[];source:string}|null>(null);
@@ -20,8 +20,9 @@ export default function Radar(){
  const queryList=generated?.role===filters.role?generated.queries:queries(filters,language);
  const autoAliases=generated?.role===filters.role?generated.aliases:automaticAliases(filters.role);
  const effectiveFilters={...filters,aliases:[filters.aliases,...(generated?.role===filters.role?generated.aliases:[])].join(',')};
- const accepted=posts.map(p=>assess(p,effectiveFilters)).filter(p=>p!==null);
- const rejected=posts.filter(p=>!assess(p,effectiveFilters)).map(p=>({...p,reasons:[p.analysis?'DeepSeek: '+p.analysis.reason:'Не соответствует выбранной профессии или фильтрам'],score:0,isHiring:false}));
+ const assessed=posts.map(p=>({post:p,result:assess(p,effectiveFilters)}));
+ const accepted=assessed.flatMap(p=>p.result?[p.result]:[]);
+ const rejected=assessed.filter(p=>!p.result).map(({post:p})=>({...p,reasons:[p.analysis?'DeepSeek: '+p.analysis.reason:'Не соответствует выбранной профессии или фильтрам'],score:0,isHiring:false}));
  const feed=tab==='saved'?saved.map(p=>({...p,reasons:[] as string[],score:0,isHiring:true})):showRejected?rejected:accepted;
  const ordered=[...feed].sort((a,b)=>sort==='signals'?b.score-a.score:(b.postedAt??0)-(a.postedAt??0));
  const withoutHrCount=filters.hrOnly?posts.filter(p=>assess(p,{...filters,hrOnly:false})!==null).length:0;
@@ -35,18 +36,26 @@ export default function Radar(){
   try{
    let r=await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...filters,language})});
    let d=await r.json() as SearchResponse;if(!r.ok)throw new Error(d.error||'Ошибка запуска поиска.');
-   if(d.queries)setGenerated({role:filters.role,aliases:d.aliases??[],queries:d.queries,source:d.planSource??'dictionary'});
-   for(let attempt=0;d.pending&&attempt<90;attempt++){
-    setRequestInfo('Поиск запущен. Собираем посты и анализируем смысл — обычно это занимает несколько секунд…');
-    await new Promise(resolve=>setTimeout(resolve,2000));
-    r=await fetch('/api/search?job='+encodeURIComponent(d.job!));d=await r.json() as SearchResponse;
+   let accumulated:Post[]=[],tokens=0;const warnings=new Set<string>(),deadline=Date.now()+3000000;
+   const acceptPage=(page:SearchResponse)=>{
+    if(page.queries)setGenerated({role:filters.role,aliases:page.aliases??[],queries:page.queries,source:page.planSource??'dictionary'});
+    if(page.posts){accumulated=mergePosts(accumulated,page.posts);setPosts(accumulated);}
+    if(page.aiUsage)tokens+=page.aiUsage.promptTokens+page.aiUsage.completionTokens;
+    if(page.warning)warnings.add(page.warning);
+    if(page.progress)setRequestInfo('Проверено записей: '+page.progress.processed+' из '+page.progress.total+'. Уникальных постов: '+accumulated.length+'. '+(page.pending?'Загружаем и анализируем следующие страницы…':'Сбор и анализ завершены.'));
+    else setRequestInfo('Собираем до 500 постов на каждый вариант запроса. Большая выдача может занять несколько минут…');
+   };
+   acceptPage(d);
+   while(d.pending){
+    if(Date.now()>deadline)throw new Error('Поиск ещё выполняется. Уже полученные посты сохранены; статус полного сбора доступен в Apify → Runs.');
+    if(!d.job)throw new Error('Сервер не вернул продолжение поиска. Уже полученные посты сохранены.');
+    if(!d.posts)await new Promise(resolve=>setTimeout(resolve,2000));
+    r=await fetch('/api/search?job='+encodeURIComponent(d.job));d=await r.json() as SearchResponse;
     if(!r.ok)throw new Error(d.error||'Не удалось получить результат поиска.');
+    acceptPage(d);
    }
-   if(d.pending)throw new Error('Поиск ещё выполняется. Результат доступен в Apify → Runs.');
-   setPosts(d.posts);
-   if(d.queries)setGenerated({role:filters.role,aliases:d.aliases??[],queries:d.queries,source:d.planSource??'dictionary'});
-   setRequestInfo(d.cached?'Выдача из кеша за последние 5 минут.':'Получено постов: '+d.posts.length+'. '+(typeof d.costUsd==='number'&&d.costUsd>0?'Apify: $'+d.costUsd.toFixed(3)+'. ':'Списание уточняется в Apify. ')+'Показаны подходящие по вашим фильтрам.'+(d.aiUsage?' DeepSeek: '+(d.aiUsage.promptTokens+d.aiUsage.completionTokens)+' токенов; оплачивается отдельно.':'')+(d.warning?' '+d.warning:''));
-  }catch(e){setRequestInfo('');setError(e instanceof Error?e.message:'Ошибка поиска');}finally{setBusy(false);}
+   setRequestInfo('Получено уникальных постов: '+accumulated.length+'. Проверено записей: '+(d.progress?.processed??accumulated.length)+'. '+(typeof d.costUsd==='number'&&d.costUsd>0?'Apify: $'+d.costUsd.toFixed(d.costUsd<0.001?5:3)+'. ':'Списание уточняется в Apify. ')+'DeepSeek: '+tokens+' токенов; оплачивается отдельно.'+(warnings.size?' '+[...warnings].join(' '):''));
+  }catch(e){setError(e instanceof Error?e.message:'Ошибка поиска');}finally{setBusy(false);}
  }
 
  function importJson(raw:string){try{if(raw.length>2e6)throw new Error('Максимальный размер JSON — 2 МБ.');const p=normalize(JSON.parse(raw));setPosts(p);setSource('import');setModal(false);setError('');setRequestInfo(`Импортировано постов: ${p.length}. Даты и поля требуют проверки по ответу провайдера.`);}catch(e){setError(e instanceof Error?e.message:'Не удалось прочитать JSON.');}}
@@ -57,7 +66,7 @@ export default function Radar(){
   <section className="search-panel" aria-label="Настройки поиска"><div className="search-line"><Search size={23}/><label className="sr-only" htmlFor="role">Профессия</label><input id="role" placeholder="Кого ищем? Название профессии" value={filters.role} disabled={busy} maxLength={120} onChange={e=>update('role',e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void search();}}/><button className="primary" disabled={busy} onClick={search}>{busy?'Ищем…':'Найти посты'}<ArrowRight size={17}/></button></div>
   <div className="quick-examples"><span>Например</span>{examples.map(([role,aliases])=><button key={role} disabled={busy} onClick={()=>{setFilters(f=>({...f,role,aliases}));setTab('search');}}>{role}</button>)}</div>
   <div className="filter-row"><label>Опубликовано<select disabled={busy} value={filters.days} onChange={e=>update('days',Number(e.target.value))}><option value={1}>За 24 часа</option><option value={7}>За неделю</option><option value={30}>За месяц</option><option value={0}>Любая дата</option></select></label><label>Язык запросов<select disabled={busy} value={language} onChange={e=>setLanguage(e.target.value)}><option value="both">Русский + English</option><option value="ru">Русский</option><option value="en">English</option></select></label><label>География в тексте<input placeholder="Город или страна" value={filters.location} onChange={e=>update('location',e.target.value)}/></label><label>Источник<select disabled={busy} value={source} onChange={e=>{setSource(e.target.value);setPosts(e.target.value==='demo'?demoPosts():[]);setRequestInfo('');}}><option value="demo">Демонстрация</option><option value="live" disabled={!ready}>LinkedIn · Apify{ready?'':' · не подключён'}</option>{source==='import'&&<option value="import">Импорт JSON</option>}</select></label></div>
-  <details className="advanced"><summary><SlidersHorizontal size={15}/> Уточнить поиск <ChevronDown size={14}/></summary><div className="advanced-content"><label>Дополнительные названия через запятую<input value={filters.aliases} disabled={busy} maxLength={300} onChange={e=>update('aliases',e.target.value)} placeholder="Например: product manager, менеджер продукта"/></label><p>До 6 запросов: широкий поиск, точные названия роли и дополнительный запрос с признаками найма. До 20 постов на запрос; бюджет Apify $0,30. Анализ DeepSeek оплачивается отдельно. География определяется по тексту поста.</p></div></details>
+  <details className="advanced"><summary><SlidersHorizontal size={15}/> Уточнить поиск <ChevronDown size={14}/></summary><div className="advanced-content"><label>Дополнительные названия через запятую<input value={filters.aliases} disabled={busy} maxLength={300} onChange={e=>update('aliases',e.target.value)} placeholder="Например: product manager, менеджер продукта"/></label><p>До 6 запросов: широкий поиск, точные названия роли и дополнительный запрос с признаками найма. До 500 постов на каждый запрос, до 3000 до удаления дублей. Все страницы загружаются и анализируются; обрезки до 120 нет. Сбор Apify и анализ DeepSeek оплачиваются по фактическому объёму. География определяется по тексту поста.</p></div></details>
   <div className="auto-aliases"><b>Автоматические варианты роли{generated?.source==='DeepSeek'?' · DeepSeek':''}</b><p>{autoAliases.length?autoAliases.join(' · '):'В словаре пока нет вариантов этой роли. DeepSeek подберёт их при поиске, если подключён. Дополнительные варианты можно указать выше.'}</p><small>{deepseekReady?'DeepSeek подбирает названия и переводы при запуске поиска. До запуска показаны варианты из словаря.':'Встроенный словарь распространённых профессий. Поиск не требует слов о найме.'}</small></div>
   <div className="checks">{([['hiringOnly','Только явные объявления о найме'],['remote','Удалённая работа'],['hrOnly','Только авторы с HR в профиле']] as const).map(([key,label])=><label key={key}><input type="checkbox" checked={filters[key]} onChange={e=>update(key,e.target.checked)}/>{label}</label>)}</div></section>
   <div className="source-note"><div><span className="note-dot"/><b>{source==='demo'?'Вы смотрите демонстрацию':source==='import'?'Посты из вашего JSON':'Живые посты LinkedIn · Apify'}</b><p>{source==='demo'?'Все авторы и публикации вымышлены. Для настоящих постов выберите LinkedIn · Apify.':'Проверяем и профессию, и смысл поста. Необычные приглашения остаются на проверку; статьи, реклама и другие профессии доступны в отсеянных. Наличие поста не гарантирует, что вакансия ещё открыта.'}</p></div><button className="text-button" onClick={()=>{setModal(true);setError('');}}><Upload size={15}/>Импорт JSON</button></div>

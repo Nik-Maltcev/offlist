@@ -47,7 +47,7 @@ export async function POST(request:Request){
  const user=await getChatGPTUser();if(!user)return json({error:'Войдите в ChatGPT для использования поиска.'},401);
  let b:unknown;try{const raw=await request.text();if(raw.length>4096)return json({error:'Слишком большой запрос.'},400);b=JSON.parse(raw);}catch{return json({error:'Некорректный запрос.'},400);}
  if(!validSearchInput(b))return json({error:'Проверьте роль, язык и период поиска.'},400);
- const key=JSON.stringify([user.userId,b.role.trim(),b.aliases.trim(),b.language,b.days,'broad-v2']),old=cache.get(key);
+ const key=JSON.stringify([user.userId,b.role.trim(),b.aliases.trim(),b.language,b.days,'relevance-v3']),old=cache.get(key);
  if(old&&Date.now()-old.at<300000)return json({...old.data,cached:true});
  const existing=pending.get(key);
  if(existing&&Date.now()-existing.at<180000){

@@ -10,8 +10,8 @@ const post={id:'1',text:'A seat on our product design team is waiting for someon
 test('queries cover both languages without demanding conventional hiring words',()=>{
  const generated=queries(filters,'both');
  assert.ok(generated.includes('Product Designer'));
- assert.ok(generated.includes('продуктовый дизайнер'));
- assert.ok(generated.every(q=>!/ищем|hiring|вакансия|join our team/i.test(q)));
+ assert.ok(generated.includes('"продуктовый дизайнер"'));
+ assert.ok(generated.filter(q=>!/ищем|hiring|вакансия|join our team/i.test(q)).length>=4);
  assert.ok(generated.length<=6);
  assert.ok(automaticAliases('бухгалтер').includes('Accountant'));
  assert.ok(automaticAliases('senior product designer').includes('продуктовый дизайнер'));
@@ -31,7 +31,7 @@ test('unusual wording and uncertain meaning stay visible in default mode',()=>{
  assert.equal(assess(post,{...filters,role:'Lawyer'},now),null);
 });
 test('semantic hiring survives strict mode even without keyword match',()=>{
- const semantic={...post,analysis:{role:filters.role,kind:'hiring',confidence:0.95,evidence:'Send portfolios.',reason:'Команда приглашает прислать портфолио'}};
+ const semantic={...post,analysis:{role:filters.role,kind:'hiring',confidence:0.95,evidence:'Send portfolios.',relevance:'match',roleConfidence:0.95,roleEvidence:'product design team',reason:'Команда приглашает прислать портфолио'}};
  const result=assess(semantic,{...filters,hiringOnly:true},now);
  assert.ok(result?.isHiring);assert.ok(result.reasons.some(reason=>reason.includes('по смыслу')));
 });
@@ -58,7 +58,8 @@ test('semantic provider contract returns usable evidence and keeps credentials i
   const request=JSON.parse(options.body);
   assert.equal(request.response_format.type,'json_object');assert.equal(request.thinking.type,'disabled');
   assert.ok(request.max_tokens<=4096);
-  return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({posts:[{index:0,kind:'hiring',confidence:0.9,evidence:'Send portfolios.',reason:'Команда зовёт специалиста'}]})}}],usage:{prompt_tokens:10,completion_tokens:20}}));
+  assert.ok(request.messages[0].content.includes('TWO separate questions'));
+  return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({posts:[{index:0,kind:'hiring',confidence:0.9,relevance:'match',roleConfidence:0.95,roleEvidence:'product design team',evidence:'Send portfolios.',reason:'Команда зовёт специалиста'}]})}}],usage:{prompt_tokens:10,completion_tokens:20}}));
  });
  const result=await analyzePosts([post],filters.role,'test-only-secret');
  assert.equal(result.posts[0].analysis.kind,'hiring');assert.equal(result.posts[0].analysis.evidence,'Send portfolios.');

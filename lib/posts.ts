@@ -7,7 +7,18 @@ const seeking = /(?:ищу\s+(?:работу|новую\s+работу|вака�
 const closed = /(?:вакансия\s+закрыта|позиция\s+закрыта|position\s+(?:is\s+)?filled|no longer hiring)/iu;
 const hr = /(?:recruit|talent acquisition|people partner|human resources|\bhr\b|рекрутер|подбор персонала|эйчар)/iu;
 export function terms(f: Pick<Filters,'role'|'aliases'>) { return expandedTerms(f.role,f.aliases); }
-export function queries(f: Pick<Filters,'role'|'aliases'>, language:string) { return searchTerms(f.role,f.aliases,language); }
+export function queries(f: Pick<Filters,'role'|'aliases'>, language:string) {
+  const titles=searchTerms(f.role,f.aliases,language);
+  const quote=(s:string)=>'"'+s.replace(/["\\\n\r]/g,' ').trim()+'"';
+  // One broad query keeps inflections/unusual wording; phrase queries reduce loose keyword spam.
+  const selected=titles.map((title,i)=>i>0&&/\s/.test(title)?quote(title):title);
+  if(titles.length>=4){
+    const translated=titles.find(title=>!/[а-я]/i.test(title))??titles[0];
+    const target=fold(translated)===fold(titles[0])?quote(translated):`(${quote(translated)} OR ${quote(titles[0])})`;
+    selected[selected.length-1]=`${target} AND (hiring OR vacancy OR вакансия OR ищем OR "join our team")`;
+  }
+  return selected;
+}
 function dateValue(v:unknown):number|null { if(typeof v==='number') { const n=v<1e11?v*1000:v;return Number.isFinite(n)&&n>0?n:null; } if(typeof v==='string'&&v.trim()) { if(/^\d{10,13}$/.test(v))return dateValue(Number(v)); const n=Date.parse(v);return Number.isFinite(n)?n:null; }return null; }
 export function safeLinkedInUrl(v:unknown) { try { const u=new URL(String(v));return u.protocol==='https:'&&(u.hostname==='linkedin.com'||u.hostname.endsWith('.linkedin.com'))?u.href:''; }catch{return '';} }
 export function normalize(payload:unknown):Post[] {
@@ -26,12 +37,15 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   const text=p.text.toLowerCase();const reasons:string[]=[];const matched=terms(f).find(t=>matchesTerm(p.text,t));
   const retrievedForRole=!!p.searchRole&&fold(p.searchRole)===fold(f.role);
   const ai=p.analysis&&fold(p.analysis.role)===fold(f.role)?p.analysis:undefined;
-  const aiHiring=ai?.kind==='hiring'&&ai.confidence>=0.6;
+  const roleMatch=!!ai&&ai.relevance==='match'&&(ai.roleConfidence??0)>=0.7&&!!ai.roleEvidence;
+  const roleDifferent=!!ai&&ai.relevance==='different'&&(ai.roleConfidence??0)>=0.8&&!!ai.roleEvidence;
+  const aiHiring=!!ai&&ai.kind==='hiring'&&ai.confidence>=0.7&&!!ai.evidence&&roleMatch;
+  if(roleDifferent)return null;
   if(!matched&&!retrievedForRole&&!aiHiring)return null;
-  const verifiedExclusion=!!ai?.evidence&&ai.confidence>=0.98&&['seeking','closed'].includes(ai.kind);
+  const verifiedExclusion=!!ai?.evidence&&ai.confidence>=0.8&&['seeking','closed','discussion','unrelated'].includes(ai.kind);
   if(verifiedExclusion||(closed.test(p.text)&&!aiHiring))return null;
-  const aiDiscussion=!!ai&&ai.confidence>=0.6&&['discussion','unrelated'].includes(ai.kind);
-  const isHiring=aiHiring||(!aiDiscussion&&hiring.test(p.text)),isSeeking=seeking.test(p.text)&&!aiHiring;
+  // Model-reviewed posts never receive a green badge merely from another vacancy's hiring keyword.
+  const isHiring=ai?aiHiring:!!matched&&hiring.test(p.text),isSeeking=seeking.test(p.text)&&!aiHiring;
   if((isSeeking&&!isHiring)||(f.hiringOnly&&(!isHiring||isSeeking)))return null;
   if(f.days&&(p.postedAt===null||p.postedAt<now-f.days*86400000||p.postedAt>now+300000))return null;
   if(f.location&&!text.includes(f.location.toLowerCase().trim()))return null;

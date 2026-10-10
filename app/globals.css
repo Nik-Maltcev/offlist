@@ -5,3 +5,5 @@
 .post-flags{flex-wrap:wrap}
 
 .result-breakdown{font-size:10px;color:#87947b;line-height:1.5;margin:6px 0 0}.results-header{gap:12px}
+
+.results-layout>section{min-width:0}.post-text,.author p{overflow-wrap:anywhere}.results-header{flex-wrap:wrap}.sort{margin-left:auto}

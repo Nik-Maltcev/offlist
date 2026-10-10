@@ -31,7 +31,7 @@ export default function Radar(){
    }
    if(d.pending)throw new Error('Поиск ещё выполняется. Результат доступен в Apify → Runs.');
    setPosts(d.posts);
-   setRequestInfo(d.cached?'Выдача из кеша за последние 5 минут.':'Получено постов: '+d.posts.length+'. '+(typeof d.costUsd==='number'?'Стоимость поиска: $'+d.costUsd.toFixed(3)+'. ':'')+'Показаны подходящие по вашим фильтрам.');
+   setRequestInfo(d.cached?'Выдача из кеша за последние 5 минут.':'Получено постов: '+d.posts.length+'. '+(typeof d.costUsd==='number'&&d.costUsd>0?'Стоимость поиска: $'+d.costUsd.toFixed(3)+'. ':'Списание уточняется в Apify. ')+'Показаны подходящие по вашим фильтрам.');
   }catch(e){setRequestInfo('');setError(e instanceof Error?e.message:'Ошибка поиска');}finally{setBusy(false);}
  }
 

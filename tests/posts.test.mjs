@@ -26,3 +26,11 @@ test('query expansion caps paid requests and supports any role',()=>{
  assert.equal(queries({role:'accountant',aliases:'бухгалтер'},'both').length,4);
  assert.equal(queries({role:'a',aliases:'b,c,d,e,f'},'both').length,6);
 });
+test('HarvestAPI response preserves post URL, author headline and publication date',()=>{
+ const [post]=normalize([{id:'7514739756799455233',content:'We are hiring a product designer',linkedinUrl:'https://www.linkedin.com/posts/example',author:{name:'Recruiter',info:'Talent Acquisition',linkedinUrl:'https://www.linkedin.com/in/example'},postedAt:{timestamp:now,date:new Date(now).toISOString()}}]);
+ assert.equal(post.url,'https://www.linkedin.com/posts/example');
+ assert.equal(post.profileUrl,'https://www.linkedin.com/in/example');
+ assert.equal(post.headline,'Talent Acquisition');
+ assert.equal(post.postedAt,now);
+ assert.ok(assess(post,{...filters,hrOnly:true},now));
+});

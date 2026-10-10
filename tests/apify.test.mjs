@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {actorInput, validSearchInput, signJob, readJob, apifyFetch} from '../lib/apify.ts';
+const input={role:'Designer',aliases:'дизайнер',language:'both',days:7};
+test('limits collection and passes selected freshness to Apify',()=>{
+ const body=actorInput({...input,aliases:'a,b,c,d,e,f'});
+ assert.equal(body.searchQueries.length,6);assert.equal(body.maxPosts,20);
+ assert.equal(body.postedLimit,'week');assert.equal(body.sortBy,'date');
+ assert.equal(body.scrapeComments,false);assert.equal(body.scrapeReactions,false);
+ assert.equal(body.profileScraperMode,'short');
+ for(const [days,value] of [[0,'any'],[1,'24h'],[30,'month']])assert.equal(actorInput({...input,days}).postedLimit,value);
+ assert.ok(validSearchInput(input));
+ for(const value of [null,{...input,days:999},{...input,role:''},{...input,language:'x'}])assert.equal(validSearchInput(value),false);
+});
+test('polling token is bound to user, expires and rejects tampering',async()=>{
+ const secret='test-only-secret';
+ const job={runId:'F8YmlKqdrAkSuTFpo',queries:['дизайнер ищем'],key:'cache',userId:'owner',expires:2000};
+ const token=await signJob(job,secret);
+ assert.deepEqual(await readJob(token,secret,'owner',1000),job);
+ assert.equal(await readJob(token,secret,'other',1000),null);
+ assert.equal(await readJob(token,secret,'owner',3000),null);
+ assert.equal(await readJob(token+'x',secret,'owner',1000),null);
+ assert.equal(await readJob(token,'wrong-secret','owner',1000),null);
+});
+test('provider failure is surfaced without retrying paid requests',async(t)=>{
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  calls++;assert.ok(url.startsWith('https://api.apify.com/v2/'));
+  assert.equal(options.headers.get('Authorization'),'Bearer test-only-secret');
+  assert.ok(!url.includes('test-only-secret'));
+  return new Response('{}',{status:402});
+ });
+ await assert.rejects(()=>apifyFetch('/acts/test/runs','test-only-secret',{method:'POST',body:'{}'}),/баланс/);
+ assert.equal(calls,1);
+});

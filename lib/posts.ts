@@ -14,10 +14,10 @@ export function normalize(payload:unknown):Post[] {
   const seen=new Set<string>();return rows.flatMap((r:any)=>{
     if(!r||typeof r!=='object')return [];
     const text=String(r.text??r.commentary??r.content??'').trim();if(!text)return [];
-    const a=r.author??{};const url=safeLinkedInUrl(r.url??r.postUrl);
+    const a=r.author??{};const url=safeLinkedInUrl(r.linkedinUrl??r.url??r.postUrl);
     const id=String(r.urn??r.id??url)||text.toLowerCase().replace(/\s+/g,' ');
     if(seen.has(id))return [];seen.add(id);
-    return [{id,text,author:String(a.name??r.authorName??([a.firstName,a.lastName].filter(Boolean).join(' ')))||'Автор не указан',headline:String(a.headline??r.headline??''),url,profileUrl:safeLinkedInUrl(a.profileUrl??a.url),postedAt:dateValue(r.postedAt?.timestamp??r.postedAt?.date??r.postedAt??r.postedDate??r.publishedAt??r.posted_at??r.timestamp)}];
+    return [{id,text,author:String(a.name??r.authorName??([a.firstName,a.lastName].filter(Boolean).join(' ')))||'Автор не указан',headline:String(a.info??a.headline??r.headline??''),url,profileUrl:safeLinkedInUrl(a.linkedinUrl??a.profileUrl??a.url),postedAt:dateValue(r.postedAt?.timestamp??r.postedAt?.date??r.postedAt??r.postedDate??r.publishedAt??r.posted_at??r.timestamp)}];
   });
 }
 export function assess(p:Post,f:Filters,now=Date.now()) {

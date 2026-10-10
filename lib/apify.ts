@@ -1,0 +1,42 @@
+import { queries } from './posts.ts';
+
+export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
+export const APIFY_ROOT = 'https://api.apify.com/v2';
+export const MAX_POSTS_PER_QUERY = 20;
+export const MAX_RUN_COST_USD = 0.30;
+export type SearchInput = {role:string; aliases:string; language:string; days:number};
+export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number};
+export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
+const encoder = new TextEncoder();
+
+export function validSearchInput(b:any): b is SearchInput {
+ return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both'].includes(b.language) && [0,1,7,30].includes(b.days);
+}
+export function actorInput(b:SearchInput) {
+ return {searchQueries:queries(b,b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',30:'month'} as Record<number,string>)[b.days],sortBy:'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
+}
+function encode(bytes:Uint8Array) {return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function decode(s:string) {return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}
+async function signingKey(secret:string) {return crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
+export async function signJob(job:SearchJob,secret:string) {
+ const body=encode(encoder.encode(JSON.stringify(job)));
+ const signature=await crypto.subtle.sign('HMAC',await signingKey(secret),encoder.encode(body));
+ return `${body}.${encode(new Uint8Array(signature))}`;
+}
+export async function readJob(token:string,secret:string,userId:string,now=Date.now()):Promise<SearchJob|null> {
+ try {
+  if(token.length>6000)return null;
+  const parts=token.split('.');if(parts.length!==2)return null;
+  if(!await crypto.subtle.verify('HMAC',await signingKey(secret),decode(parts[1]),encoder.encode(parts[0])))return null;
+  const job=JSON.parse(new TextDecoder().decode(decode(parts[0])));
+  if(job.userId!==userId||typeof job.expires!=='number'||job.expires<now||!/^\w{17}$/.test(job.runId)||!Array.isArray(job.queries)||typeof job.key!=='string')return null;
+  return job;
+ }catch{return null;}
+}
+export async function apifyFetch<T=unknown>(path:string,secret:string,options:RequestInit={}):Promise<T> {
+ const headers=new Headers(options.headers);headers.set('Authorization',`Bearer ${secret}`);
+ if(options.body)headers.set('Content-Type','application/json');
+ const res=await fetch(`${APIFY_ROOT}${path}`,{...options,headers,signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw new Error(res.status===402?'Бесплатный баланс Apify исчерпан.':res.status===429?'Apify временно ограничил запросы. Повторите позже.':res.status===401||res.status===403?'Apify отклонил ключ или доступ к Actor.':`Apify вернул ошибку ${res.status}.`);
+ return res.json() as Promise<T>;
+}

@@ -14,7 +14,7 @@ export function AuthorContact({postId,searchId,profile,demo,text}:Props){
    if(alive.current){setResults(r=>({...r,[provider]:body.result}));setExtraReady(body.fullenrichReady);if(body.result.error)setError(body.result.error);}
   }catch(e){if(alive.current)setError(e instanceof Error?e.message:'Не удалось найти почту.');}finally{active.current=false;if(alive.current)setBusy(false);}
  }
- useEffect(()=>{if(searchId&&!demo&&linked){void request('apify');}},[searchId,postId,linked,demo]);
+ useEffect(()=>{if(searchId&&!demo&&linked){void request('apify').then(()=>request('fullenrich'));}},[searchId,postId,linked,demo]);
  const primary=results.apify,extra=results.fullenrich,pending=extra?.status==='starting'||extra?.status==='running'?'fullenrich':primary?.status==='starting'||primary?.status==='running'?'apify':null;
  useEffect(()=>{if(!pending)return;const timer=setTimeout(()=>void request(pending),Math.max(5,results[pending]?.retryAfter??30)*1000);return()=>clearTimeout(timer);},[pending,results,busy]);
  useEffect(()=>{if(primary?.status==='not_found'&&!extra)void request('fullenrich');},[primary?.status]);

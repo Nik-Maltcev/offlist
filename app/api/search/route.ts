@@ -1,71 +1,80 @@
-import { getChatGPTUser } from '../../chatgpt-auth';
-import { normalize, type Post } from '../../../lib/posts';
-import { ACTOR_ID, actorInput, apifyFetch, datasetPage, readJob, signJob, validSearchInput, type SearchJob, type ApifyRun } from '../../../lib/apify';
-import { rolePlan, analyzePosts, type Usage } from '../../../lib/deepseek';
+import {getChatGPTUser} from '../../chatgpt-auth';
+import {normalize,type Filters} from '../../../lib/posts';
+import {ACTOR_ID,actorInput,apifyFetch,datasetPage,readJob,signJob,validSearchInput,type SearchJob,type ApifyRun} from '../../../lib/apify';
+import {rolePlan,analyzePosts} from '../../../lib/deepseek';
+import {searchStore} from '../../../db/searches';
+import {FREE_POSTS,UNLOCK_PRICE_CENTS,UNLOCK_CURRENCY,billingEnabled} from '../../../lib/paywall';
+import {reconcilePayment} from '../../../lib/payment-access';
+import type {StoredSearch} from '../../../lib/search-store';
 export const dynamic='force-dynamic';
-const ready=()=>Boolean(process.env.APIFY_TOKEN);
-type SearchResult={posts:Post[];queries:string[];aliases:string[];planSource:string;warning?:string;costUsd:number;aiUsage:Usage;pending:boolean;job?:string;progress:{processed:number;total:number}};
-const cache=new Map<string,{at:number;data:SearchResult}>();
-const pending=new Map<string,{at:number;token:string;complete?:boolean}>();
-const finishing=new Map<string,Promise<SearchResult>>();
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-function error(e:unknown){return json({error:e instanceof Error?e.message:'Не удалось получить посты из Apify.'},502);}
-function planInfo(job:SearchJob){return {queries:job.queries,aliases:job.aliases??[],planSource:job.planSource??'dictionary',warning:job.warning};}
-const pageKey=(job:SearchJob)=>job.runId+':'+(job.offset??0);
-async function result(job:SearchJob,token:string){
+const ready=()=>Boolean(process.env.APIFY_TOKEN);
+const finishing=new Map<string,Promise<void>>();
+async function view(search:StoredSearch,userId:string,cursor=0){
+ const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),plan=JSON.parse(search.plan_json);
+ const complete=search.status==='complete',posts=complete?await store.visible(search.id,paid,cursor):[];
+ return {searchId:search.id,role:search.role,filters:JSON.parse(search.input_json),queries:plan.queries??[],aliases:plan.aliases??[],planSource:plan.planSource??'dictionary',
+  posts,pending:!complete&&search.status!=='failed',job:search.job||undefined,status:search.status,warning:search.warning||undefined,
+  progress:{processed:search.processed,total:search.total},matchingCount:counts.matching,
+  nextCursor:complete&&paid&&cursor+posts.length<counts.total?cursor+posts.length:undefined,
+  access:{paid,freeLimit:FREE_POSTS,lockedCount:complete&&!paid?Math.max(0,counts.matching-FREE_POSTS):0,priceCents:UNLOCK_PRICE_CENTS,currency:UNLOCK_CURRENCY,billingReady:billingEnabled()}};
+}
+async function processPage(job:SearchJob,userId:string){
+ const store=searchStore();let search=await store.get(job.searchId!,userId);if(!search)throw new Error('Поиск не найден.');
+ if(search.status==='complete')return view(search,userId);
+ const offset=job.offset??0;
+ if(offset<search.processed)return view(search,userId);
+ if(offset!==search.processed)throw new Error('Неверная последовательность страниц поиска.');
  const run=(await apifyFetch<{data:ApifyRun}>('/actor-runs/'+job.runId,process.env.APIFY_TOKEN!)).data;
  if(run.actId!==ACTOR_ID)throw new Error('Неизвестный запуск поиска.');
  const partial=['FAILED','ABORTED','TIMED-OUT'].includes(run.status);
- if(run.status!=='SUCCEEDED'&&!partial)return json({pending:true,job:token,...planInfo(job)},202);
- const key=pageKey(job);let work=finishing.get(key);
- if(!work){
-  work=(async()=>{
-   const page=await datasetPage(run.defaultDatasetId,job.offset??0,job.total,process.env.APIFY_TOKEN!);
-   if(partial&&!page.total){pending.delete(job.key);throw new Error('Apify остановил сбор постов: '+run.status+'. Проверьте запуск и баланс в Apify.');}
-   const role=job.role??job.queries[0];
-   const posts=normalize(page.rows).map(post=>({...post,searchRole:role}));
-   const analyzed=await analyzePosts(posts,role,process.env.DEEPSEEK_API_KEY);
-   const warning=[job.warning,analyzed.warning,partial?'Apify остановил сбор ('+run.status+'). Показаны все записи, которые он успел получить; выдача неполная.':''].filter(Boolean).join(' ');
-   const nextToken=page.done?undefined:await signJob({...job,offset:page.nextOffset,total:page.total},process.env.APIFY_TOKEN!);
-   const output:SearchResult={posts:analyzed.posts,...planInfo(job),...(warning?{warning}:{}),costUsd:run.usageTotalUsd,
-    pending:!page.done,job:nextToken,progress:{processed:page.nextOffset,total:page.total},
-    aiUsage:{promptTokens:((job.offset??0)===0?job.planUsage?.promptTokens??0:0)+analyzed.usage.promptTokens,completionTokens:((job.offset??0)===0?job.planUsage?.completionTokens??0:0)+analyzed.usage.completionTokens}};
-   if(cache.size>=12)cache.delete(cache.keys().next().value!);
-   cache.set(key,{at:Date.now(),data:output});
-   if(page.done)pending.set(job.key,{at:Date.now(),token:await signJob({...job,offset:0,total:page.total},process.env.APIFY_TOKEN!),complete:true});
-   return output;
-  })();
-  finishing.set(key,work);
- }
- try{return json({...await work,calls:1,cached:false});}finally{finishing.delete(key);}
+ if(run.status!=='SUCCEEDED'&&!partial)return view(search,userId);
+ const key=search.id+':'+offset;let work=finishing.get(key);
+ if(!work){const snapshot=search;work=(async()=>{
+  const page=await datasetPage(run.defaultDatasetId,offset,job.total,process.env.APIFY_TOKEN!);
+  if(partial&&!page.total)throw new Error('Apify остановил сбор: '+run.status+'. Проверьте баланс и запуск в Apify.');
+  const posts=normalize(page.rows).map(p=>({...p,searchRole:snapshot.role}));
+  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY);
+  const warning=[job.warning,analyzed.warning,partial?'Apify остановил сбор ('+run.status+'). Выдача неполная.':''].filter(Boolean).join(' ');
+  const next=page.done?'':await signJob({...job,offset:page.nextOffset,total:page.total},process.env.APIFY_TOKEN!);
+  const tokens=analyzed.usage.promptTokens+analyzed.usage.completionTokens+(offset===0?(job.planUsage?.promptTokens??0)+(job.planUsage?.completionTokens??0):0);
+  await store.append(snapshot,analyzed.posts,offset,page.nextOffset,page.total,page.done,next,run.usageTotalUsd,tokens,warning);
+ })();finishing.set(key,work);}
+ try{await work;}finally{finishing.delete(key);}
+ search=await store.get(search.id,userId);return view(search!,userId);
 }
 export async function GET(request:Request){
- const token=new URL(request.url).searchParams.get('job');
- if(!token)return json({ready:ready(),provider:'Apify',deepseekReady:Boolean(process.env.DEEPSEEK_API_KEY)});
- if(!ready())return json({error:'Apify пока не подключён.'},503);
- const user=await getChatGPTUser();if(!user)return json({error:'Войдите в ChatGPT для использования поиска.'},401);
- const job=await readJob(token,process.env.APIFY_TOKEN!,user.userId);
- if(!job)return json({error:'Поиск устарел. Запустите новый поиск.'},400);
- try {const old=cache.get(pageKey(job));if(old&&Date.now()-old.at<300000)return json({...old.data,cached:true});return await result(job,token);}catch(e){return error(e);}
+ const url=new URL(request.url),id=url.searchParams.get('search'),token=url.searchParams.get('job');
+ const user=await getChatGPTUser();
+ if(!id&&!token){return json({ready:ready(),deepseekReady:Boolean(process.env.DEEPSEEK_API_KEY),billingReady:billingEnabled(),freeLimit:FREE_POSTS,priceCents:UNLOCK_PRICE_CENTS,recentSearches:user?await searchStore().recent(user.userId):[]});}
+ if(!user)return json({error:'Войдите в ChatGPT для доступа к поиску.'},401);
+ try{
+  if(id){const store=searchStore(),search=await store.get(id,user.userId);if(!search)return json({error:'Поиск не найден.'},404);
+   try{await reconcilePayment(store,id,user.userId);}catch{return json({error:'Не удалось проверить оплату. Повторите позже; покупка сохранена.'},502);}
+   const cursor=Number(url.searchParams.get('cursor')??0);if(!Number.isSafeInteger(cursor)||cursor<0)return json({error:'Неверная страница.'},400);
+   return json(await view(search,user.userId,cursor));
+  }
+  if(!ready())return json({error:'Apify пока не подключён.'},503);
+  const job=await readJob(token!,process.env.APIFY_TOKEN!,user.userId);
+  if(!job?.searchId)return json({error:'Поиск устарел. Начните новый поиск.'},400);
+  return json(await processPage(job,user.userId));
+ }catch(e){return json({error:e instanceof Error?e.message:'Не удалось загрузить поиск.'},502);}
 }
 export async function POST(request:Request){
- if(!ready())return json({error:'Apify пока не подключён. Используйте демо или импорт JSON.'},503);
- const user=await getChatGPTUser();if(!user)return json({error:'Войдите в ChatGPT для использования поиска.'},401);
- let b:unknown;try{const raw=await request.text();if(raw.length>4096)return json({error:'Слишком большой запрос.'},400);b=JSON.parse(raw);}catch{return json({error:'Некорректный запрос.'},400);}
- if(!validSearchInput(b))return json({error:'Проверьте роль, язык и период поиска.'},400);
- const key=JSON.stringify([user.userId,b.role.trim(),b.aliases.trim(),b.language,b.days,'volume500-v5']);
- const existing=pending.get(key);
- if(existing&&Date.now()-existing.at<(existing.complete?300000:3600000)){
-  return existing.token?json({pending:true,job:existing.token},202):json({error:'Подбираем варианты роли и запускаем поиск. Подождите несколько секунд.'},409);
- }
- if(pending.size>=100)pending.delete(pending.keys().next().value!);
- pending.set(key,{at:Date.now(),token:''});
- try {
-  const plan=await rolePlan(b.role,process.env.DEEPSEEK_API_KEY);
-  const input=actorInput(b,plan.aliases);
-  const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+ACTOR_ID+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(input)})).data;
-  const job:SearchJob={runId:run.id,queries:input.searchQueries,key,userId:user.userId,expires:Date.now()+3600000,role:b.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
-  const token=await signJob(job,process.env.APIFY_TOKEN!);pending.set(key,{at:Date.now(),token});
-  return run.status==='SUCCEEDED'?await result(job,token):json({pending:true,job:token,...planInfo(job)},202);
- }catch(e){pending.delete(key);return error(e);}
+ if(!ready())return json({error:'Apify пока не подключён.'},503);
+ const user=await getChatGPTUser();if(!user)return json({error:'Войдите в ChatGPT для поиска.'},401);
+ let b:any;try{const raw=await request.text();if(raw.length>4096)return json({error:'Слишком большой запрос.'},400);b=JSON.parse(raw);}catch{return json({error:'Некорректный запрос.'},400);}
+ if(!validSearchInput(b))return json({error:'Проверьте роль, язык и период.'},400);
+ const details=b as typeof b&Partial<Filters>;
+ const input:Filters&{language:string}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:details.hrOnly===true,hiringOnly:details.hiringOnly===true};
+ const fingerprint=JSON.stringify(input),store=searchStore();
+ const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
+ const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
+ try{
+  const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY),actor=actorInput(input,plan.aliases);
+  const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+ACTOR_ID+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
+  const job:SearchJob={searchId:id,runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
+  await store.plan(id,{queries:actor.searchQueries,aliases:plan.aliases,planSource:plan.source},await signJob(job,process.env.APIFY_TOKEN!));
+  return json(await view((await store.get(id,user.userId))!,user.userId));
+ }catch(e){const message=e instanceof Error?e.message:'Не удалось начать поиск.';await store.fail(id,message);return json({error:message},502);}
 }

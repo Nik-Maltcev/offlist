@@ -5,7 +5,7 @@ export const APIFY_ROOT = 'https://api.apify.com/v2';
 export const MAX_POSTS_PER_QUERY = 500;
 export const DATASET_PAGE_SIZE = 100;
 export type SearchInput = {role:string; aliases:string; language:string; days:number};
-export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
+export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number; searchId?:string; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
 export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
 const encoder = new TextEncoder();
 

@@ -13,3 +13,8 @@ export const checkouts=sqliteTable('checkouts',{
  sessionId:text('session_id').primaryKey(),searchId:text('search_id').notNull().references(()=>searches.id),userId:text('user_id').notNull(),
  status:text('status').notNull().default('pending'),createdAt:integer('created_at').notNull(),verifiedAt:integer('verified_at')
 },table=>[index('checkouts_owner_search').on(table.userId,table.searchId)]);
+export const authorContacts=sqliteTable('author_contacts',{
+ profileUrl:text('profile_url').notNull(),provider:text('provider').notNull(),status:text('status').notNull(),requestId:text('request_id').notNull(),
+ runId:text('run_id').notNull().default(''),resultJson:text('result_json').notNull().default('[]'),error:text('error').notNull().default(''),
+ costUsd:real('cost_usd').notNull().default(0),credits:integer('credits').notNull().default(0),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull(),expiresAt:integer('expires_at').notNull().default(0)
+},table=>[primaryKey({columns:[table.profileUrl,table.provider]})]);

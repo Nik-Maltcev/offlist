@@ -1,6 +1,6 @@
 import { expandedTerms, searchTerms, matchesTerm, fold } from './roles.ts';
 import type { Analysis } from './deepseek.ts';
-export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; demo?:boolean; searchRole?:string; analysis?:Analysis };
+export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; demo?:boolean; searchRole?:string; searchId?:string; analysis?:Analysis };
 export type Filters = { role:string; aliases:string; location:string; days:number; remote:boolean; hrOnly:boolean; hiringOnly:boolean };
 export function mergePosts(existing:Post[],incoming:Post[]) {
  const seen=new Set(existing.map(p=>p.id));return [...existing,...incoming.filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;})];

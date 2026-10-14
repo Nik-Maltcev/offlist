@@ -19,6 +19,11 @@ export class SearchStore{
   await this.db.batch(writes);
  }
  async paid(id:string,userId:string){return !!await this.db.prepare("SELECT session_id FROM checkouts WHERE search_id=? AND user_id=? AND status='paid' LIMIT 1").bind(id,userId).first();}
+ async contactPost(id:string,userId:string,postId:string){
+  const search=await this.get(id,userId);if(!search||search.status!=='complete')return null;
+  if(!await this.paid(id,userId))return (await this.visible(id,false)).find(p=>p.id===postId)??null;
+  const row=await this.db.prepare('SELECT post_json FROM search_posts WHERE search_id=? AND post_id=?').bind(id,postId).first<{post_json:string}>();return row?JSON.parse(row.post_json) as Post:null;
+ }
  async counts(id:string){return (await this.db.prepare('SELECT COUNT(*) AS total,COALESCE(SUM(eligible),0) AS matching FROM search_posts WHERE search_id=?').bind(id).first<{total:number;matching:number}>())!;}
  async visible(id:string,paid:boolean,cursor=0){
   const query=paid?'SELECT post_json FROM search_posts WHERE search_id=? ORDER BY ordinal,post_id LIMIT 100 OFFSET ?':'SELECT post_json FROM search_posts WHERE search_id=? AND eligible=1 ORDER BY score DESC,posted_at DESC,post_id LIMIT '+FREE_POSTS;

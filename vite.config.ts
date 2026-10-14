@@ -71,6 +71,11 @@ export default defineConfig(async ({ command }) => {
           ...localBindingConfig,
           ...(command === "serve"
             ? {
+                vars: Object.fromEntries(
+                  ["APIFY_TOKEN", "DEEPSEEK_API_KEY", "FULLENRICH_API_KEY"]
+                    .filter(key => Boolean(process.env[key]))
+                    .map(key => [key, process.env[key]!]),
+                ),
                 services: [
                   {
                     binding: "CONNECTORS",

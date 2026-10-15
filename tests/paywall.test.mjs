@@ -56,6 +56,10 @@ test('checkout uses server-fixed USD 10, single payment and stable idempotency',
  assert.ok((await createStripeCheckout('search-1','buyer','Product Manager','https://example.com')).url.startsWith('https://checkout.stripe.com/'));
  assert.equal(checkoutUrl('https://evil.example/checkout'),null);assert.equal(checkoutUrl('javascript:alert(1)'),null);
 });
+test('localized checkout returns to the same language without changing price or access',async t=>{
+ stripeEnv(t);let requested='';t.mock.method(globalThis,'fetch',async(_url,options)=>{const body=new URLSearchParams(options.body);assert.ok(body.get('success_url').startsWith('https://example.com/'+requested+'?search=search-1'));assert.ok(body.get('cancel_url').includes('/'+requested+'?search=search-1&payment=cancelled'));assert.equal(body.get('locale'),requested==='en-ca'?'en':requested);assert.equal(body.get('line_items[0][price_data][unit_amount]'),'1000');assert.equal(body.get('line_items[0][price_data][currency]'),'usd');assert.equal(body.get('metadata[user_id]'),'buyer');return new Response(JSON.stringify({id:'cs_test_fixture',url:'https://checkout.stripe.com/c/pay/cs_test_fixture'}));});
+ for(const locale of ['en-ca','de','fr']){requested=locale;await createStripeCheckout('search-1','buyer','Designer','https://example.com','first',locale);}
+});
 test('payments disabled by default cause no checkout calls',async t=>{
  const previous=process.env.STRIPE_PAYMENTS_ENABLED;delete process.env.STRIPE_PAYMENTS_ENABLED;t.after(()=>{if(previous!==undefined)process.env.STRIPE_PAYMENTS_ENABLED=previous;});let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;return new Response('{}');});
  await assert.rejects(()=>createStripeCheckout('search-1','buyer','Product Manager','https://example.com'),/не подключён/);assert.equal(calls,0);

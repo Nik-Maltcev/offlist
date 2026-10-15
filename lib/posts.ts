@@ -8,7 +8,7 @@ export function mergePosts(existing:Post[],incoming:Post[]) {
 const hiring = /(?:ищем|ищет|приглашаем|требуется|требуются|ваканси[яиюй]|открыт[аы]?\s+(?:позици|ваканси)|в\s+поиске\s+(?:коллег|специалист)|присоединяйтесь|we(?:['’]re| are) hiring|i(?:['’]m| am) hiring|looking for (?:a |an )?(?:new |talented )|join (?:our|the) team|open (?:role|position)|hiring|vacancy|vacancies)/iu;
 const seeking = /(?:ищу\s+(?:работу|новую\s+работу|ваканси|новые\s+возможности)|в\s+поиске\s+(?:работы|новой\s+работы)|open\s+to\s+work|looking\s+for\s+(?:a\s+|my\s+next\s+)?(?:job|opportunit|new\s+role))/iu;
 const closed = /(?:вакансия\s+закрыта|позиция\s+закрыта|position\s+(?:is\s+)?filled|no longer hiring)/iu;
-const hr = /(?:recruit|talent acquisition|people partner|human resources|\bhr\b|рекрутер|подбор персонала|эйчар)/iu;
+const hr = /(?:recruit|talent acquisition|people partner|human resources|personalwesen|personalreferent|ressources humaines|recrutement|\brh\b|\bhr\b|рекрутер|подбор персонала|эйчар)/iu;
 export function terms(f: Pick<Filters,'role'|'aliases'>) { return expandedTerms(f.role,f.aliases); }
 export function queries(f: Pick<Filters,'role'|'aliases'>, language:string) {
   const titles=searchTerms(f.role,f.aliases,language);
@@ -18,7 +18,8 @@ export function queries(f: Pick<Filters,'role'|'aliases'>, language:string) {
   if(titles.length>=4){
     const translated=titles.find(title=>!/[а-я]/i.test(title))??titles[0];
     const target=fold(translated)===fold(titles[0])?quote(translated):`(${quote(translated)} OR ${quote(titles[0])})`;
-    selected[selected.length-1]=`${target} AND (hiring OR вакансия OR ищем OR "join our team")`;
+    const signals=language.startsWith('de')?'hiring OR "wir suchen" OR "wir stellen ein" OR gesucht':language.startsWith('fr')?'hiring OR "nous recrutons" OR "nous recherchons" OR recrutement':language==='en'?'hiring OR vacancy OR "join our team"':'hiring OR вакансия OR ищем OR "join our team"';
+    selected[selected.length-1]=`${target} AND (${signals})`;
   }
   return selected;
 }
@@ -48,11 +49,15 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   const verifiedExclusion=!!ai?.evidence&&ai.confidence>=0.8&&['seeking','closed','discussion','unrelated'].includes(ai.kind);
   if(verifiedExclusion||(closed.test(p.text)&&!aiHiring))return null;
   // Model-reviewed posts never receive a green badge merely from another vacancy's hiring keyword.
-  const isHiring=ai?aiHiring:!!matched&&hiring.test(p.text),isSeeking=seeking.test(p.text)&&!aiHiring;
+  const localHiring=/(?:wir\s+suchen|wir\s+stellen\s+ein|gesucht|offene\s+stelle|nous\s+(?:recrutons|recherchons)|on\s+recrute|rejoignez\s+notre\s+[eé]quipe|poste\s+[aà]\s+pourvoir)/iu;
+  const localSeeking=/(?:suche\s+(?:ich\s+)?(?:eine[nr]?\s+)?(?:job|arbeit|stelle)|je\s+cherche\s+(?:un\s+)?(?:emploi|poste))/iu;
+  const localClosed=/(?:stelle\s+(?:ist\s+)?besetzt|poste\s+(?:est\s+)?pourvu|recrutement\s+termin[eé])/iu;
+  if(localClosed.test(p.text)&&!aiHiring)return null;
+  const isHiring=ai?aiHiring:!!matched&&(hiring.test(p.text)||localHiring.test(p.text)),isSeeking=(seeking.test(p.text)||localSeeking.test(p.text))&&!aiHiring;
   if((isSeeking&&!isHiring)||(f.hiringOnly&&(!isHiring||isSeeking)))return null;
   if(f.days&&(p.postedAt===null||p.postedAt<now-f.days*86400000||p.postedAt>now+300000))return null;
   if(f.location&&!text.includes(f.location.toLowerCase().trim()))return null;
-  const isRemote=/(?:remote|удал[её]н|дистанцион)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н)/iu.test(p.text);
+  const isRemote=/(?:remote|удал[её]н|дистанцион|homeoffice|t[eé]l[eé]travail|[aà]\s+distance)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н|kein\s+(?:remote|homeoffice)|pas\s+de\s+t[eé]l[eé]travail|sans\s+t[eé]l[eé]travail)/iu.test(p.text);
   if(f.remote&&!isRemote)return null;
   const isHR=hr.test(p.headline);if(f.hrOnly&&!isHR)return null;
   reasons.push(matched?`Роль или синоним: ${matched}`:'Найден поиском LinkedIn по этой роли; соответствие нужно проверить');if(ai)reasons.push(`DeepSeek: ${ai.reason}`);if(aiHiring)reasons.push('Модель определила найм по смыслу');else if(isHiring)reasons.push('Есть формулировка о найме');else reasons.push('Найм по выбранной профессии пока не подтверждён — пост оставлен для проверки');if(isSeeking)reasons.push('Есть признаки поиска работы автором; контекст нужно проверить');if(isHR)reasons.push('В профиле автора есть HR / Recruiting');if(isRemote)reasons.push('Указана удалённая работа');

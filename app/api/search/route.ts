@@ -6,6 +6,7 @@ import {searchStore} from '../../../db/searches';
 import {FREE_POSTS,UNLOCK_PRICE_CENTS,UNLOCK_CURRENCY,billingEnabled} from '../../../lib/paywall';
 import {reconcilePayment} from '../../../lib/payment-access';
 import type {StoredSearch} from '../../../lib/search-store';
+import type {Locale} from '../../../lib/locales';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const ready=()=>Boolean(process.env.APIFY_TOKEN);
@@ -34,7 +35,7 @@ async function processPage(job:SearchJob,userId:string){
   const page=await datasetPage(run.defaultDatasetId,offset,job.total,process.env.APIFY_TOKEN!);
   if(partial&&!page.total)throw new Error('Apify остановил сбор: '+run.status+'. Проверьте баланс и запуск в Apify.');
   const posts=normalize(page.rows).map(p=>({...p,searchRole:snapshot.role}));
-  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY);
+  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY,(JSON.parse(snapshot.input_json).locale??'ru') as Locale);
   const warning=[job.warning,analyzed.warning,partial?'Apify остановил сбор ('+run.status+'). Выдача неполная.':''].filter(Boolean).join(' ');
   const next=page.done?'':await signJob({...job,offset:page.nextOffset,total:page.total},process.env.APIFY_TOKEN!);
   const tokens=analyzed.usage.promptTokens+analyzed.usage.completionTokens+(offset===0?(job.planUsage?.promptTokens??0)+(job.planUsage?.completionTokens??0):0);
@@ -66,12 +67,12 @@ export async function POST(request:Request){
  let b:any;try{const raw=await request.text();if(raw.length>4096)return json({error:'Слишком большой запрос.'},400);b=JSON.parse(raw);}catch{return json({error:'Некорректный запрос.'},400);}
  if(!validSearchInput(b))return json({error:'Проверьте роль, язык и период.'},400);
  const details=b as typeof b&Partial<Filters>;
- const input:Filters&{language:string}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:details.hrOnly===true,hiringOnly:details.hiringOnly===true};
+ const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:details.hrOnly===true,hiringOnly:details.hiringOnly===true};
  const fingerprint=JSON.stringify(input),store=searchStore();
  const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
  const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
  try{
-  const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY),actor=actorInput(input,plan.aliases);
+  const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY,input.language),actor=actorInput(input,plan.aliases);
   const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+ACTOR_ID+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
   const job:SearchJob={searchId:id,runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
   await store.plan(id,{queries:actor.searchQueries,aliases:plan.aliases,planSource:plan.source},await signJob(job,process.env.APIFY_TOKEN!));

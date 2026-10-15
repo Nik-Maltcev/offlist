@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+Sitemap: https://post-radar-hiring.candymacaw4.chatgpt.site/sitemap.xml

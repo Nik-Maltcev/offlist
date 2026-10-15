@@ -1,0 +1,2 @@
+import {alternateLanguages,publicLocales,siteOrigin} from '../../lib/locales';
+export function GET(){const links=Object.entries(alternateLanguages()).map(([lang,url])=>`<xhtml:link rel="alternate" hreflang="${lang}" href="${url}"/>`).join('');return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+publicLocales.map(l=>`<url><loc>${siteOrigin}/${l}</loc>${links}</url>`).join('')+'</urlset>',{headers:{'Content-Type':'application/xml; charset=utf-8'}});}

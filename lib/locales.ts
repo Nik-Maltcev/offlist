@@ -9,6 +9,6 @@ export const localeInfo={
  ru:{lang:'ru-RU',label:'Русский',queryLanguage:'both',title:'Post Radar — вакансии между строк',description:'Находите публикации LinkedIn о найме по любой профессии.'},
 } satisfies Record<Locale,{lang:string;label:string;queryLanguage:string;title:string;description:string}>;
 export function isSiteLocale(value:unknown):value is SiteLocale{return publicLocales.includes(value as SiteLocale);}
-export const alternateLanguages=()=>Object.fromEntries([...publicLocales.map(l=>[localeInfo[l].lang,siteOrigin+'/'+l]),['x-default',siteOrigin+'/en-ca']]);
+export const alternateLanguages=(section='')=>Object.fromEntries([...publicLocales.map(l=>[localeInfo[l].lang,siteOrigin+'/'+l+section]),['x-default',siteOrigin+'/en-ca'+section]]);
 export function localeForLanguage(language:string):Locale{return language.startsWith('de')?'de':language.startsWith('fr')?'fr':language==='en'?'en-ca':'ru';}
 export function examplesFor(locale:Locale):[string,string][]{return (locale==='de'?['Produktdesigner','Python-Entwickler','Marketingfachkraft','Datenanalyst']:locale==='fr'?['Designer produit','Développeur Python','Spécialiste marketing','Analyste de données']:['Product Designer','Python Developer','Marketing Specialist','Data Analyst']).map(role=>[role,'']);}

@@ -35,7 +35,7 @@ async function processPage(job:SearchJob,userId:string){
   const page=await datasetPage(run.defaultDatasetId,offset,job.total,process.env.APIFY_TOKEN!);
   if(partial&&!page.total)throw new Error('Apify остановил сбор: '+run.status+'. Проверьте баланс и запуск в Apify.');
   const posts=normalize(page.rows).map(p=>({...p,searchRole:snapshot.role}));
-  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY,(JSON.parse(snapshot.input_json).locale??'ru') as Locale);
+  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY,(JSON.parse(snapshot.input_json).locale??'ru') as Locale,JSON.parse(snapshot.input_json).mode??'jobs');
   const warning=[job.warning,analyzed.warning,partial?'Apify остановил сбор ('+run.status+'). Выдача неполная.':''].filter(Boolean).join(' ');
   const next=page.done?'':await signJob({...job,offset:page.nextOffset,total:page.total},process.env.APIFY_TOKEN!);
   const tokens=analyzed.usage.promptTokens+analyzed.usage.completionTokens+(offset===0?(job.planUsage?.promptTokens??0)+(job.planUsage?.completionTokens??0):0);
@@ -67,7 +67,7 @@ export async function POST(request:Request){
  let b:any;try{const raw=await request.text();if(raw.length>4096)return json({error:'Слишком большой запрос.'},400);b=JSON.parse(raw);}catch{return json({error:'Некорректный запрос.'},400);}
  if(!validSearchInput(b))return json({error:'Проверьте роль, язык и период.'},400);
  const details=b as typeof b&Partial<Filters>;
- const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:details.hrOnly===true,hiringOnly:details.hiringOnly===true};
+ const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',mode:b.mode??'jobs',location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:details.hrOnly===true,hiringOnly:details.hiringOnly===true};
  const fingerprint=JSON.stringify(input),store=searchStore();
  const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
  const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);

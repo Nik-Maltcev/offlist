@@ -1,6 +1,47 @@
 import type { Post } from './posts';
 import type {Locale} from './locales';
-export function demoPosts(now=Date.now(),locale:Locale='ru'):Post[] {
+export function demoPosts(now=Date.now(),locale:Locale='ru',mode:'jobs'|'freelance'='jobs'):Post[] {
+ if(mode==='freelance'){
+  const texts={
+   'en-ca':[
+    'We’re hiring a Product Designer for a freelance project: redesign our booking flow in Figma. Three weeks, paid per project. Remote within Canada. Send a portfolio and estimate.',
+    'We need a Product Designer to redesign five checkout screens before our launch. Please send your estimate and availability. Remote within Canada.',
+    'We’re hiring a Python Developer on a short-term contract to build an API integration. Remote within Canada. Six weeks; send your rate and relevant work.',
+    'We’re hiring a Marketing Specialist on a freelance basis for a four-week launch campaign. Remote within Canada. Please send your proposal.',
+    'We’re hiring a Data Analyst for a paid project: three dashboards and a handover. Remote within Canada. Send your estimate.',
+    'I am a freelance Product Designer looking for new clients. Available for projects. Here is my portfolio.',
+    'We’re hiring a Product Designer for a permanent salaried role. Build great projects with our team. Remote within Canada.'
+   ],
+   de:[
+    'Wir suchen einen Produktdesigner auf Projektbasis: Buchungsablauf in Figma überarbeiten. Drei Wochen, festes Projektbudget. Homeoffice in Deutschland. Bitte Portfolio und Angebot senden.',
+    'Produktdesigner gesucht für einen kurzfristigen Auftrag: fünf Checkout-Seiten vor dem Launch überarbeiten. Bitte Angebot und Verfügbarkeit senden. Homeoffice möglich.',
+    'Wir suchen einen Python-Entwickler für ein Freelance-Projekt: eine API-Anbindung in sechs Wochen umsetzen. Homeoffice in Deutschland. Bitte Tagessatz senden.',
+    'Marketingfachkraft auf Projektbasis gesucht: vierwöchige Launch-Kampagne. Homeoffice möglich. Bitte Angebot senden.',
+    'Datenanalyst für einen Auftrag gesucht: drei Dashboards und eine Übergabe. Homeoffice möglich. Bitte Projektangebot senden.',
+    'Ich bin freiberuflicher Produktdesigner und suche neue Aufträge. Hier ist mein Portfolio.',
+    'Wir suchen einen Produktdesigner für eine unbefristete Festanstellung. Spannende Projekte, Gehalt und Homeoffice.'
+   ],
+   fr:[
+    'Nous recrutons un designer produit freelance : refonte du parcours de réservation dans Figma. Mission de trois semaines, budget par projet. Télétravail en France. Envoyez portfolio et devis.',
+    'Nous recherchons un designer produit pour une mission ponctuelle : refaire cinq écrans de paiement avant le lancement. Envoyez votre devis et vos disponibilités. Télétravail possible.',
+    'Nous recrutons un développeur Python freelance pour une intégration API en six semaines. Télétravail en France. Envoyez votre tarif et vos références.',
+    'Nous recherchons un spécialiste marketing pour une prestation de quatre semaines : campagne de lancement. Télétravail possible. Envoyez votre proposition.',
+    'Nous recrutons un analyste de données pour une mission freelance : trois tableaux de bord et une passation. Télétravail possible. Envoyez votre devis.',
+    'Je suis designer produit freelance et je recherche des clients. Voici mon portfolio.',
+    'Nous recrutons un designer produit en CDI. Salaire annuel, projets passionnants et télétravail.'
+   ],
+   ru:[
+    'Ищем Product Designer на проект: переделать бронирование в Figma. Три недели, оплата за проект. Удалённо. Пришлите портфолио и оценку.',
+    'Нужен Product Designer, чтобы сделать пять экранов оформления заказа к запуску. Пришлите стоимость и сроки. Удалённо.',
+    'Ищем Python разработчика на проект: API-интеграция за шесть недель. Удалённо. Пришлите ставку и примеры работ.',
+    'Ищем маркетолога на проект: четырёхнедельная кампания запуска. Удалённо. Пришлите предложение.',
+    'Ищем Data Analyst на проект: три дашборда и передача команде. Удалённо. Нужна оценка стоимости.',
+    'Я Product Designer, беру заказы и ищу клиентов. Вот моё портфолио.',
+    'Ищем Product Designer в штат на постоянную работу. Зарплата, интересные проекты, удалённо.'
+   ]
+  }[locale];
+  return texts.map((text,i)=>({id:`demo-project-${locale}-${i}`,author:['Alex Morgan','Sam Lee','Taylor Martin','Jordan Smith','Casey Brown','Jamie Wilson','Robin Green'][i],headline:'Example Studio',text,postedAt:now-(i+1)*3600000,url:'',profileUrl:'',demo:true}));
+ }
  if(locale!=='ru'){
   const content={
    'en-ca':[

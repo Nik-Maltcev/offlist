@@ -4,13 +4,13 @@ export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
 export const APIFY_ROOT = 'https://api.apify.com/v2';
 export const MAX_POSTS_PER_QUERY = 500;
 export const DATASET_PAGE_SIZE = 100;
-export type SearchInput = {role:string; aliases:string; language:string; days:number; locale?:'ru'|'en-ca'|'de'|'fr'};
+export type SearchInput = {role:string; aliases:string; language:string; days:number; locale?:'ru'|'en-ca'|'de'|'fr';mode?:'jobs'|'freelance'};
 export type SearchJob = {runId:string; queries:string[]; key:string; userId:string; expires:number; searchId?:string; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
 export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
 const encoder = new TextEncoder();
 
 export function validSearchInput(b:any): b is SearchInput {
- return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both','de','fr','de-en','fr-en'].includes(b.language) && [0,1,7,30].includes(b.days) && (b.locale===undefined||['ru','en-ca','de','fr'].includes(b.locale));
+ return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both','de','fr','de-en','fr-en'].includes(b.language) && [0,1,7,30].includes(b.days) && (b.locale===undefined||['ru','en-ca','de','fr'].includes(b.locale)) && (b.mode===undefined||['jobs','freelance'].includes(b.mode));
 }
 export function actorInput(b:SearchInput,aliases:string[]=[]) {
  return {searchQueries:queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',30:'month'} as Record<number,string>)[b.days],sortBy:'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};

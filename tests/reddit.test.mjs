@@ -50,6 +50,7 @@ test('Reddit page cursors are signed, owner bound, source aware and reject inval
 test('OAuth credentials stay in headers and every returned page is read beyond20 and100 posts',async t=>{
  const pages=[100,100,25];let auths=0;const cursors=[];
  t.mock.method(globalThis,'fetch',async(url,options)=>{
+  assert.equal(options.redirect,'manual','edge runtime must reject redirects through status without following credentials');
   assert.ok(!String(url).includes('test-reddit-secret'));
   if(String(url).includes('/access_token')){auths++;assert.ok(options.headers.Authorization.startsWith('Basic '));assert.equal(options.body.get('grant_type'),'client_credentials');return Response.json({access_token:'test-token',expires_in:3600});}
   const u=new URL(url),after=u.searchParams.get('after');cursors.push(after);assert.equal(u.searchParams.get('limit'),'100');assert.equal(u.searchParams.get('restrict_sr'),'false');assert.equal(u.searchParams.get('t'),'week');assert.equal(options.headers.Authorization,'Bearer test-token');
@@ -66,4 +67,16 @@ test('unseen removes repeated Reddit search hits before paid analysis and scopes
 test('rate-limit and access failures remain explicit and never fall back to fake posts',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response('{}',{status:429}));
  await assert.rejects(()=>redditPage('designer',7,undefined,{clientId:'test-limited',secret:'secret'}),/ограничил/);
+});
+
+test('OAuth and search redirects fail without forwarding credentials to a redirect destination',async t=>{
+ let calls=0,redirectToken=true;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  calls++;assert.equal(options.redirect,'manual');
+  if(!redirectToken&&String(url).includes('/access_token'))return Response.json({access_token:'redirect-test-token',expires_in:3600});
+  return new Response(null,{status:302,headers:{Location:'https://other.example/'}});
+ });
+ await assert.rejects(()=>redditPage('artist',14,undefined,{clientId:'redirect-token-client',secret:'secret'}),/HTTP 302/);assert.equal(calls,1);
+ redirectToken=false;calls=0;
+ await assert.rejects(()=>redditPage('artist',14,undefined,{clientId:'redirect-search-client',secret:'secret'}),/HTTP 302/);assert.equal(calls,2);
 });

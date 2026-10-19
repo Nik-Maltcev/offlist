@@ -14,7 +14,7 @@ function providerError(status:number){return new Error(status===429?'Reddit вр
 async function token(credentials:RedditCredentials){
  if(cachedToken?.clientId===credentials.clientId&&cachedToken.secret===credentials.secret&&cachedToken.expires>Date.now())return cachedToken.token;
  const bytes=new TextEncoder().encode(credentials.clientId+':'+credentials.secret);
- const response=await fetch('https://www.reddit.com/api/v1/access_token',{method:'POST',redirect:'error',headers:{Authorization:'Basic '+btoa(String.fromCharCode(...bytes)),'User-Agent':REDDIT_USER_AGENT,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials'}),signal:AbortSignal.timeout(20000)});
+ const response=await fetch('https://www.reddit.com/api/v1/access_token',{method:'POST',redirect:'manual',headers:{Authorization:'Basic '+btoa(String.fromCharCode(...bytes)),'User-Agent':REDDIT_USER_AGENT,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials'}),signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw providerError(response.status);
  const data=await response.json() as {access_token?:string;expires_in?:number};if(!data.access_token)throw new Error('Reddit не вернул токен доступа.');
  cachedToken={...credentials,token:data.access_token,expires:Date.now()+Math.max(0,(Number(data.expires_in)||3600)-60)*1000};return data.access_token;
@@ -37,7 +37,7 @@ export function normalizeReddit(rows:unknown[]):Post[]{
 export async function redditPage(query:string,days:number,after:string|undefined,credentials:RedditCredentials){
  const params=new URLSearchParams({q:query,type:'link',sort:'new',t:({0:'all',1:'day',7:'week',14:'month',30:'month'} as Record<number,string>)[days]??'all',limit:'100',raw_json:'1',restrict_sr:'false'});
  if(after)params.set('after',after);
- const response=await fetch('https://oauth.reddit.com/search?'+params,{redirect:'error',headers:{Authorization:'Bearer '+await token(credentials),'User-Agent':REDDIT_USER_AGENT},signal:AbortSignal.timeout(20000)});
+ const response=await fetch('https://oauth.reddit.com/search?'+params,{redirect:'manual',headers:{Authorization:'Bearer '+await token(credentials),'User-Agent':REDDIT_USER_AGENT},signal:AbortSignal.timeout(20000)});
  if(!response.ok){if(response.status===401)cachedToken=undefined;throw providerError(response.status);}
  const body=await response.json() as {data?:{children?:unknown[];after?:string|null}};
  if(!Array.isArray(body.data?.children))throw new Error('Reddit не вернул список постов.');

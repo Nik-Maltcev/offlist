@@ -1,5 +1,7 @@
+import {sourceCopy} from './source-copy.ts';
 // Source, Canadian English, German, French. Source keys also localize legacy server messages.
 export const uiCopy:readonly (readonly [string,string,string,string])[]=[
+...sourceCopy,
 ['Не удалось загрузить настройки поиска.','Could not load search settings.','Die Sucheinstellungen konnten nicht geladen werden.','Impossible de charger les paramètres de recherche.'],
 ['Не удалось сохранить пост в этом браузере.','Could not save this post in this browser.','Der Beitrag konnte in diesem Browser nicht gespeichert werden.','Impossible d’enregistrer ce post dans ce navigateur.'],
 ['Не соответствует выбранной профессии или фильтрам','Does not match the profession or filters','Passt nicht zum Beruf oder zu den Filtern','Ne correspond pas au métier ou aux filtres'],

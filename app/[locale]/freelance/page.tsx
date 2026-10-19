@@ -3,9 +3,9 @@ import {notFound} from 'next/navigation';
 import Radar from '../../radar';
 import {isSiteLocale,localeInfo,alternateLanguages,siteOrigin} from '../../../lib/locales';
 const copy={
- 'en-ca':{title:'Find Freelance Projects in LinkedIn Posts | Post Radar',description:'Find freelance briefs, contract assignments and one-off projects shared in LinkedIn posts. Search by profession and reach the person behind the request. First 20 matching posts free.'},
- de:{title:'Freelance-Projekte auf LinkedIn finden | Post Radar',description:'Entdecken Sie Projektanfragen, freiberufliche Aufträge und befristete Einsätze in LinkedIn-Beiträgen. Suchen Sie nach Beruf und kontaktieren Sie den Auftraggeber. Die ersten 20 passenden Beiträge sind kostenlos.'},
- fr:{title:'Trouvez des missions freelance sur LinkedIn | Post Radar',description:'Découvrez des missions freelance, des prestations et des projets ponctuels dans les publications LinkedIn. Recherchez par métier et contactez l’auteur. Les 20 premiers posts pertinents sont gratuits.'},
+ 'en-ca':{title:'Freelance Projects on Reddit & LinkedIn | Post Radar',description:'Find freelance briefs, contract assignments and one-off projects in Reddit and LinkedIn posts. Switch between separate sources with the same profession. First 20 matching posts free.'},
+ de:{title:'Freelance-Projekte auf Reddit & LinkedIn | Post Radar',description:'Entdecken Sie Aufträge und Freelance-Projekte auf Reddit und LinkedIn. Wechseln Sie mit derselben Berufssuche zwischen getrennten Quellen. Die ersten 20 passenden Beiträge sind kostenlos.'},
+ fr:{title:'Missions freelance sur Reddit et LinkedIn | Post Radar',description:'Trouvez des missions et projets sur Reddit et LinkedIn. Consultez chaque source séparément en gardant le même métier. Les 20 premiers posts pertinents sont gratuits.'},
 };
 type Props={params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>};
 export async function generateMetadata({params,searchParams}:Props):Promise<Metadata>{

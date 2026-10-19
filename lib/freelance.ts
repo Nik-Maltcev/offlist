@@ -18,13 +18,13 @@ const task=/(?:\b(?:need|looking for)\b[^.!?\n]{0,90}\b(?:someone|designer|devel
 const offering=/(?:\b(?:i(?:['’]m| am)|we(?:['’]re| are))\s+(?:an?\s+)?freelance\b|available\s+for\s+(?:freelance|projects|contract work)|looking\s+for\s+(?:new\s+)?(?:clients|freelance work|freelance projects)|(?:ищу|беру|принимаю)\s+(?:новые\s+)?(?:заказы|проекты|клиентов)|предлагаю\s+(?:свои\s+)?услуги|je\s+suis\s+[^.!?\n]{0,45}freelance|(?:recherche|cherche)\s+(?:des?\s+)?(?:clients|missions)|ich\s+bin\s+[^.!?\n]{0,45}freiberuflich|suche\s+(?:neue\s+)?auftr[aä]ge)/iu;
 const request=/(?:looking\s+for|\b(?:hiring|wanted|needed)\b|\b(?:we|i)\s+(?:need|seek)\b|send\s+(?:your\s+|a\s+)?(?:portfolio|quote|proposal)|ищем|нужен|нужна|требуется|пришлите\s+(?:портфолио|оценку|предложение)|wir\s+suchen|gesucht|nous\s+(?:recherchons|recrutons)|on\s+recrute)/iu;
 export function freelanceSignals(text:string){return {format:format.test(text),task:task.test(text),offering:offering.test(text)};}
-export function freelanceVerdict(text:string,analysis:Analysis|undefined,roleMatch:boolean,isHiring:boolean){
+export function freelanceVerdict(text:string,analysis:Analysis|undefined,roleMatch:boolean,isHiring:boolean,preserveUncertain=false){
  const signals=freelanceSignals(text);
  const semantic=!!analysis?.engagementEvidence&&(analysis.engagementConfidence??0)>=.7&&roleMatch;
  if(semantic&&['employment','unpaid'].includes(analysis!.engagement??'')&&(analysis!.engagementConfidence??0)>=.8)return null;
  if(signals.offering&&!isHiring)return null;
  const project=semantic&&analysis!.engagement==='project';
- if(!project&&!signals.format&&!signals.task)return null;
+ if(!project&&!signals.format&&!signals.task)return preserveUncertain&&request.test(text)&&(!analysis||roleMatch)?'review' as const:null;
  if(!project&&analysis){const evidence=freelanceSignals(analysis.engagementEvidence??'');if(!(roleMatch&&(evidence.format||evidence.task||signals.task)))return null;}
  if(!project&&!analysis&&!request.test(text)&&!signals.task)return null;
  return project&&isHiring?'confirmed' as const:'review' as const;

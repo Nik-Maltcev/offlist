@@ -9,7 +9,7 @@ const parsed=(p,extra={})=>({...p,analysis:parseAnalyses([{index:0,kind:'hiring'
 test('freelance retrieval adds project terms and retains broad queries within provider limits',()=>{
  assert.deepEqual(queries({...f,role:''},'en'),[]);
  for(const language of ['en','de-en','fr-en','both','ru']){
-  const input={...f,language,days:30},q=queries(input,language);
+  const input={...f,language,days:7},q=queries(input,language);
   assert.ok(q.length<=6&&q.length>=5);assert.equal(q[0],f.role);
   assert.ok(q.filter(x=>!x.includes(' AND ')).length>=2);
   for(const query of q)assert.ok((query.match(/\b(?:AND|OR|NOT)\b/g)??[]).length<=5);

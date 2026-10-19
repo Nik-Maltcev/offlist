@@ -72,7 +72,7 @@ export default defineConfig(async ({ command }) => {
           ...(command === "serve"
             ? {
                 vars: Object.fromEntries(
-                  ["APIFY_TOKEN", "DEEPSEEK_API_KEY", "FULLENRICH_API_KEY"]
+                  ["APIFY_TOKEN", "DEEPSEEK_API_KEY", "FULLENRICH_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET"]
                     .filter(key => Boolean(process.env[key]))
                     .map(key => [key, process.env[key]!]),
                 ),

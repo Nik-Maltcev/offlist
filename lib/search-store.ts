@@ -5,7 +5,10 @@ export class SearchStore{
  private db:D1Database;
  constructor(db:D1Database){this.db=db;}
  async get(id:string,userId:string){return this.db.prepare('SELECT * FROM searches WHERE id=? AND user_id=?').bind(id,userId).first<StoredSearch>();}
- async recent(userId:string){return (await this.db.prepare('SELECT id,role,created_at,status,EXISTS(SELECT 1 FROM checkouts c WHERE c.search_id=searches.id AND c.user_id=searches.user_id AND c.status=\'paid\') AS paid FROM searches WHERE user_id=? ORDER BY created_at DESC LIMIT 10').bind(userId).all()).results;}
+ async recent(userId:string){return (await this.db.prepare('SELECT id,role,created_at,status,COALESCE(json_extract(input_json,\'$.source\'),\'linkedin\') AS source,COALESCE(json_extract(input_json,\'$.mode\'),\'jobs\') AS mode,EXISTS(SELECT 1 FROM checkouts c WHERE c.search_id=searches.id AND c.user_id=searches.user_id AND c.status=\'paid\') AS paid FROM searches WHERE user_id=? ORDER BY created_at DESC LIMIT 30').bind(userId).all()).results;}
+ async unseen(id:string,posts:Post[]){
+  const known=new Set<string>();for(let i=0;i<posts.length;i+=80){const ids=posts.slice(i,i+80).map(p=>p.id);if(!ids.length)continue;const rows=await this.db.prepare('SELECT post_id FROM search_posts WHERE search_id=? AND post_id IN ('+ids.map(()=>'?').join(',')+')').bind(id,...ids).all<{post_id:string}>();rows.results.forEach(r=>known.add(r.post_id));}return posts.filter(p=>!known.has(p.id));
+ }
  async reusable(fingerprint:string,userId:string){return this.db.prepare("SELECT * FROM searches WHERE user_id=? AND fingerprint=? AND status!='failed' AND updated_at>? ORDER BY created_at DESC LIMIT 1").bind(userId,fingerprint,Date.now()-300000).first<StoredSearch>();}
  async create(id:string,userId:string,fingerprint:string,input:unknown,role:string){const now=Date.now();await this.db.prepare('INSERT INTO searches(id,user_id,fingerprint,role,input_json,plan_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,userId,fingerprint,role,JSON.stringify(input),'{}','collecting',now,now).run();}
  async plan(id:string,plan:unknown,job:string){await this.db.prepare('UPDATE searches SET plan_json=?,job=?,updated_at=? WHERE id=?').bind(JSON.stringify(plan),job,Date.now(),id).run();}

@@ -1,8 +1,9 @@
 import { expandedTerms, searchTerms, matchesTerm, fold } from './roles.ts';
 import type { Analysis } from './deepseek.ts';
 import {freelanceQueries,freelanceVerdict,type SearchMode} from './freelance.ts';
-export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; demo?:boolean; searchRole?:string; searchId?:string; analysis?:Analysis };
-export type Filters = { role:string; aliases:string; location:string; days:number; remote:boolean; hrOnly:boolean; hiringOnly:boolean; mode?:SearchMode };
+import {postSource,type PostSource} from './post-source.ts';
+export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; source?:PostSource;subreddit?:string;flair?:string; demo?:boolean; searchRole?:string; searchId?:string; analysis?:Analysis };
+export type Filters = { role:string; aliases:string; location:string; days:number; remote:boolean; hrOnly:boolean; hiringOnly:boolean; mode?:SearchMode;source?:PostSource };
 export function mergePosts(existing:Post[],incoming:Post[]) {
  const seen=new Set(existing.map(p=>p.id));return [...existing,...incoming.filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;})];
 }
@@ -36,10 +37,11 @@ export function normalize(payload:unknown):Post[] {
     const a=r.author??{};const url=safeLinkedInUrl(r.linkedinUrl??r.url??r.postUrl);
     const id=String(r.urn??r.id??url)||text.toLowerCase().replace(/\s+/g,' ');
     if(seen.has(id))return [];seen.add(id);
-    return [{id,text,author:String(a.name??r.authorName??([a.firstName,a.lastName].filter(Boolean).join(' ')))||'Автор не указан',headline:String(a.info??a.headline??r.headline??''),url,profileUrl:safeLinkedInUrl(a.linkedinUrl??a.profileUrl??a.url),postedAt:dateValue(r.postedAt?.timestamp??r.postedAt?.date??r.postedAt??r.postedDate??r.publishedAt??r.posted_at??r.timestamp)}];
+    return [{id,source:'linkedin',text,author:String(a.name??r.authorName??([a.firstName,a.lastName].filter(Boolean).join(' ')))||'Автор не указан',headline:String(a.info??a.headline??r.headline??''),url,profileUrl:safeLinkedInUrl(a.linkedinUrl??a.profileUrl??a.url),postedAt:dateValue(r.postedAt?.timestamp??r.postedAt?.date??r.postedAt??r.postedDate??r.publishedAt??r.posted_at??r.timestamp)}];
   });
 }
 export function assess(p:Post,f:Filters,now=Date.now()) {
+  if(f.source&&postSource(p.source)!==f.source)return null;
   const text=p.text.toLowerCase();const reasons:string[]=[];const matched=terms(f).find(t=>matchesTerm(p.text,t));
   const retrievedForRole=!!p.searchRole&&fold(p.searchRole)===fold(f.role);
   const ai=p.analysis&&fold(p.analysis.role)===fold(f.role)?p.analysis:undefined;
@@ -57,14 +59,14 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   if(localClosed.test(p.text)&&!aiHiring)return null;
   const isHiring=ai?aiHiring:!!matched&&(hiring.test(p.text)||localHiring.test(p.text)),isSeeking=(seeking.test(p.text)||localSeeking.test(p.text))&&!aiHiring;
   if((isSeeking&&!isHiring)||(f.hiringOnly&&(!isHiring||isSeeking)))return null;
-  const projectStatus=f.mode==='freelance'?freelanceVerdict(p.text,ai,roleMatch,aiHiring):undefined;
+  const projectStatus=f.mode==='freelance'?freelanceVerdict(p.text,ai,roleMatch,aiHiring,postSource(p.source)==='reddit'):undefined;
   if(f.mode==='freelance'&&!projectStatus)return null;
   if(f.days&&(p.postedAt===null||p.postedAt<now-f.days*86400000||p.postedAt>now+300000))return null;
   if(f.location&&!text.includes(f.location.toLowerCase().trim()))return null;
   const isRemote=/(?:remote|удал[её]н|дистанцион|homeoffice|t[eé]l[eé]travail|[aà]\s+distance)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н|kein\s+(?:remote|homeoffice)|pas\s+de\s+t[eé]l[eé]travail|sans\s+t[eé]l[eé]travail)/iu.test(p.text);
   if(f.remote&&!isRemote)return null;
-  const isHR=hr.test(p.headline);if(f.hrOnly&&!isHR)return null;
-  reasons.push(matched?`Роль или синоним: ${matched}`:'Найден поиском LinkedIn по этой роли; соответствие нужно проверить');if(ai)reasons.push(`DeepSeek: ${ai.reason}`);if(aiHiring)reasons.push('Модель определила найм по смыслу');else if(isHiring)reasons.push('Есть формулировка о найме');else reasons.push('Найм по выбранной профессии пока не подтверждён — пост оставлен для проверки');if(isSeeking)reasons.push('Есть признаки поиска работы автором; контекст нужно проверить');if(isHR)reasons.push('В профиле автора есть HR / Recruiting');if(isRemote)reasons.push('Указана удалённая работа');
+  const isHR=postSource(p.source)==='linkedin'&&hr.test(p.headline);if(f.hrOnly&&postSource(p.source)==='linkedin'&&!isHR)return null;
+  reasons.push(matched?`Роль или синоним: ${matched}`:postSource(p.source)==='reddit'?'Найден поиском Reddit по этой роли; соответствие нужно проверить':'Найден поиском LinkedIn по этой роли; соответствие нужно проверить');if(ai)reasons.push(`DeepSeek: ${ai.reason}`);if(aiHiring)reasons.push('Модель определила найм по смыслу');else if(isHiring)reasons.push('Есть формулировка о найме');else reasons.push('Найм по выбранной профессии пока не подтверждён — пост оставлен для проверки');if(isSeeking)reasons.push('Есть признаки поиска работы автором; контекст нужно проверить');if(isHR)reasons.push('В профиле автора есть HR / Recruiting');if(isRemote)reasons.push('Указана удалённая работа');
   if(projectStatus)reasons.push(projectStatus==='confirmed'?'Проектный формат подтверждён контекстом поста':'Есть признаки проекта; условия и бюджет нужно уточнить');
   return {...p,reasons,projectStatus,score:(isHiring?3:0)+(isHR?1:0)+(isRemote?1:0)+(projectStatus==='confirmed'?2:0),isHiring:isHiring&&!isSeeking};
 }

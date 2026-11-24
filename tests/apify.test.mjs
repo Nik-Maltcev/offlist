@@ -21,7 +21,13 @@ test('reads all 500 dataset records across pages, including records after the ol
  });
  let offset=0,total;const received=[];
  for(;;){const page=await datasetPage('example',offset,total,'test-only-secret');received.push(...page.rows);offset=page.nextOffset;total=page.total;if(page.done)break;}
- assert.equal(received.length,500);assert.equal(received[499].content,'Post 499');assert.deepEqual(offsets,[0,100,200,300,400]);
+ assert.equal(received.length,500);assert.equal(received[499].content,'Post 499');assert.deepEqual(offsets,[0,100,200,300,400,500]);
+});
+test('lagging dataset metadata cannot truncate a full page or report more processed records than total',async t=>{
+ const rows=Array.from({length:130},(_,id)=>({id}));
+ t.mock.method(globalThis,'fetch',async url=>{const u=new URL(url);if(!u.pathname.endsWith('/items'))return Response.json({data:{itemCount:90}});const offset=Number(u.searchParams.get('offset'));return Response.json(rows.slice(offset,offset+100));});
+ const first=await datasetPage('example',0,undefined,'secret');assert.equal(first.done,false);assert.equal(first.total,100);
+ const last=await datasetPage('example',first.nextOffset,first.total,'secret');assert.equal(last.done,true);assert.equal(last.total,130);assert.equal(last.nextOffset,130);assert.equal(first.rows.length+last.rows.length,130);
 });
 test('an empty page before the dataset ends is reported instead of silently losing posts',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response('[]'));

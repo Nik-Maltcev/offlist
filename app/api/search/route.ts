@@ -1,9 +1,12 @@
+import {mergeWarnings} from '../../../lib/warnings';
+import {THREADS_ACTOR_ID,threadsInput,normalizeThreads,threadsCoverageWarning,incompleteThreadsCoverage} from '../../../lib/threads';
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {normalize,type Filters} from '../../../lib/posts';
 import {ACTOR_ID,actorInput,apifyFetch,datasetPage,readJob,signJob,validSearchInput,type SearchJob,type ApifyRun} from '../../../lib/apify';
 import {rolePlan,analyzePosts} from '../../../lib/deepseek';
 import {searchStore} from '../../../db/searches';
-import {FREE_POSTS,UNLOCK_PRICE_CENTS,UNLOCK_CURRENCY,billingEnabled} from '../../../lib/paywall';
+import {FREE_POSTS,billingEnabled} from '../../../lib/paywall';
+import {priceFor} from '../../../lib/pricing';
 import {reconcilePayment} from '../../../lib/payment-access';
 import type {StoredSearch} from '../../../lib/search-store';
 import type {Locale} from '../../../lib/locales';
@@ -15,13 +18,13 @@ const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache
 const ready=()=>Boolean(process.env.APIFY_TOKEN);
 const finishing=new Map<string,Promise<void>>();
 async function view(search:StoredSearch,userId:string,cursor=0){
- const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),plan=JSON.parse(search.plan_json);
+ const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),plan=JSON.parse(search.plan_json),price=priceFor(JSON.parse(search.input_json).locale);
  const complete=search.status==='complete',posts=complete?await store.visible(search.id,paid,cursor):[];
  return {searchId:search.id,role:search.role,source:postSource(JSON.parse(search.input_json).source),filters:JSON.parse(search.input_json),queries:plan.queries??[],aliases:plan.aliases??[],planSource:plan.planSource??'dictionary',
-  posts,pending:!complete&&search.status!=='failed',job:search.job||undefined,status:search.status,warning:search.warning||undefined,
+  posts,pending:!complete&&search.status!=='failed',job:search.job||undefined,status:search.status,warning:mergeWarnings(search.warning)||undefined,
   progress:{processed:search.processed,total:search.total},matchingCount:counts.matching,
   nextCursor:complete&&paid&&cursor+posts.length<counts.total?cursor+posts.length:undefined,
-  access:{paid,freeLimit:FREE_POSTS,lockedCount:complete&&!paid?Math.max(0,counts.matching-FREE_POSTS):0,priceCents:UNLOCK_PRICE_CENTS,currency:UNLOCK_CURRENCY,billingReady:billingEnabled()}};
+  access:{paid,freeLimit:FREE_POSTS,lockedCount:complete&&!paid?Math.max(0,counts.matching-FREE_POSTS):0,priceCents:price.amountCents,currency:price.currency,billingReady:billingEnabled()}};
 }
 async function processRedditPage(job:SearchJob,userId:string,search:StoredSearch){
  const store=searchStore(),offset=job.offset??0,key=search.id+':'+offset+':'+job.reddit!.queryIndex;let work=finishing.get(key);
@@ -29,10 +32,10 @@ async function processRedditPage(job:SearchJob,userId:string,search:StoredSearch
   const input=JSON.parse(search.input_json),cursor=job.reddit!;
   const page=await redditPage(job.queries[cursor.queryIndex],input.days,cursor.after,redditCredentials());
   const fresh=await store.unseen(search.id,page.posts.filter(p=>inSearchPeriod(p.postedAt,input.days,search.created_at))),posts=fresh.map(p=>({...p,searchRole:search.role}));
-  const analyzed=await analyzePosts(posts,search.role,process.env.DEEPSEEK_API_KEY,(input.locale??'ru') as Locale,input.mode??'jobs');
+  const analyzed=await analyzePosts(posts,search.role,process.env.DEEPSEEK_API_KEY,(input.locale??'ru') as Locale,input.mode??'jobs',input.language);
   const repeated=!!page.after&&page.after===cursor.after;
   const queryIndex=page.after&&!repeated?cursor.queryIndex:cursor.queryIndex+1,done=queryIndex>=job.queries.length,nextOffset=offset+page.rawCount;
-  const warning=[job.warning,analyzed.warning,repeated?'Reddit повторил курсор страницы. Эта часть выдачи неполная.':''].filter(Boolean).join(' ');
+  const warning=[job.warning,analyzed.warning,repeated?'Reddit повторил курсор страницы. Эта часть выдачи неполная.':''].filter(Boolean).join('\n');
   const next=done?'':await signJob({...job,offset:nextOffset,reddit:{queryIndex,after:queryIndex===cursor.queryIndex?page.after:undefined}},process.env.REDDIT_CLIENT_SECRET!);
   const first=offset===0&&cursor.queryIndex===0;
   const tokens=analyzed.usage.promptTokens+analyzed.usage.completionTokens+(first?(job.planUsage?.promptTokens??0)+(job.planUsage?.completionTokens??0):0);
@@ -50,16 +53,17 @@ async function processPage(job:SearchJob,userId:string,token:string){
  if(postSource(JSON.parse(search.input_json).source)!==postSource(job.source))throw new Error('Источник поиска не совпадает.');
  if(job.source==='reddit')return processRedditPage(job,userId,search);
  const run=(await apifyFetch<{data:ApifyRun}>('/actor-runs/'+job.runId,process.env.APIFY_TOKEN!)).data;
- if(run.actId!==ACTOR_ID)throw new Error('Неизвестный запуск поиска.');
+ if(run.actId!==(job.source==='threads'?THREADS_ACTOR_ID:ACTOR_ID))throw new Error('Неизвестный запуск поиска.');
  const partial=['FAILED','ABORTED','TIMED-OUT'].includes(run.status);
  if(run.status!=='SUCCEEDED'&&!partial)return view(search,userId);
  const key=search.id+':'+offset;let work=finishing.get(key);
  if(!work){const snapshot=search;work=(async()=>{
   const page=await datasetPage(run.defaultDatasetId,offset,job.total,process.env.APIFY_TOKEN!);
   if(partial&&!page.total)throw new Error('Apify остановил сбор: '+run.status+'. Проверьте баланс и запуск в Apify.');
-  const posts=normalize(page.rows).filter(p=>inSearchPeriod(p.postedAt,JSON.parse(snapshot.input_json).days,snapshot.created_at)).map(p=>({...p,searchRole:snapshot.role}));
-  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY,(JSON.parse(snapshot.input_json).locale??'ru') as Locale,JSON.parse(snapshot.input_json).mode??'jobs');
-  const warning=[job.warning,analyzed.warning,partial?'Apify остановил сбор ('+run.status+'). Выдача неполная.':''].filter(Boolean).join(' ');
+  const normalized=job.source==='threads'?normalizeThreads(page.rows):normalize(page.rows);
+  const posts=(await store.unseen(snapshot.id,normalized.filter(p=>inSearchPeriod(p.postedAt,JSON.parse(snapshot.input_json).days,snapshot.created_at)))).map(p=>({...p,searchRole:snapshot.role}));
+  const analyzed=await analyzePosts(posts,snapshot.role,process.env.DEEPSEEK_API_KEY,(JSON.parse(snapshot.input_json).locale??'ru') as Locale,JSON.parse(snapshot.input_json).mode??'jobs',JSON.parse(snapshot.input_json).language);
+  const warning=[job.warning,analyzed.warning,job.source==='threads'&&incompleteThreadsCoverage(page.rows)?'Threads не смог проверить часть временных интервалов. Выдача неполная.':'',partial?'Apify остановил сбор ('+run.status+'). Выдача неполная.':''].filter(Boolean).join('\n');
   const next=page.done?'':await signJob({...job,offset:page.nextOffset,total:page.total},process.env.APIFY_TOKEN!);
   const tokens=analyzed.usage.promptTokens+analyzed.usage.completionTokens+(offset===0?(job.planUsage?.promptTokens??0)+(job.planUsage?.completionTokens??0):0);
   await store.append(snapshot,analyzed.posts,offset,page.nextOffset,page.total,page.done,next,run.usageTotalUsd,tokens,warning);
@@ -70,8 +74,8 @@ async function processPage(job:SearchJob,userId:string,token:string){
 export async function GET(request:Request){
  const url=new URL(request.url),id=url.searchParams.get('search'),token=url.searchParams.get('job');
  const user=await getChatGPTUser();
- if(!id&&!token){return json({ready:ready(),redditReady:redditReady(),deepseekReady:Boolean(process.env.DEEPSEEK_API_KEY),billingReady:billingEnabled(),freeLimit:FREE_POSTS,priceCents:UNLOCK_PRICE_CENTS,recentSearches:user?await searchStore().recent(user.userId):[]});}
- if(!user)return json({error:'Войдите в ChatGPT для доступа к поиску.'},401);
+ if(!id&&!token){return json({ready:ready(),threadsReady:ready(),redditReady:redditReady(),deepseekReady:Boolean(process.env.DEEPSEEK_API_KEY),billingReady:billingEnabled(),freeLimit:FREE_POSTS,priceCents:priceFor().amountCents,recentSearches:user?await searchStore().recent(user.userId):[]});}
+ if(!user)return json({error:'Войдите в аккаунт Offlist для доступа к поиску.'},401);
  try{
   if(id){const store=searchStore(),search=await store.get(id,user.userId);if(!search)return json({error:'Поиск не найден.'},404);
    try{await reconcilePayment(store,id,user.userId);}catch{return json({error:'Не удалось проверить оплату. Повторите позже; покупка сохранена.'},502);}
@@ -85,25 +89,26 @@ export async function GET(request:Request){
  }catch(e){return json({error:e instanceof Error?e.message:'Не удалось загрузить поиск.'},502);}
 }
 export async function POST(request:Request){
- const user=await getChatGPTUser();if(!user)return json({error:'Войдите в ChatGPT для поиска.'},401);
+ const user=await getChatGPTUser();if(!user)return json({error:'Войдите в аккаунт Offlist для поиска.'},401);
  let b:any;try{const raw=await request.text();if(raw.length>4096)return json({error:'Слишком большой запрос.'},400);b=JSON.parse(raw);}catch{return json({error:'Некорректный запрос.'},400);}
  if(!validSearchInput(b))return json({error:'Проверьте роль, язык и период.'},400);
  const provider=postSource(b.source);if(provider==='reddit'?!redditReady():!ready())return json({error:provider==='reddit'?'Reddit API пока не подключён.':'Apify пока не подключён.'},503);
  const details=b as typeof b&Partial<Filters>;
- const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',mode:b.mode??'jobs',source:provider,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:provider==='linkedin'&&details.hrOnly===true,hiringOnly:details.hiringOnly===true};
+ const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',mode:b.mode??'jobs',source:provider,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:b.mode!=='hr'&&provider==='linkedin'&&details.hrOnly===true,hiringOnly:details.hiringOnly===true};
  const fingerprint=JSON.stringify(input),store=searchStore();
  const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
  const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
  try{
-  const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY,input.language);
+  const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY,input.language,input.mode);
   if(provider==='reddit'){
    const queries=redditQueries(input,plan.aliases),job:SearchJob={searchId:id,runId:'reddit',source:'reddit',reddit:{queryIndex:0},queries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
    await store.plan(id,{queries,aliases:plan.aliases,planSource:plan.source,source:provider},await signJob(job,process.env.REDDIT_CLIENT_SECRET!));
    return json(await view((await store.get(id,user.userId))!,user.userId));
   }
-  const actor=actorInput(input,plan.aliases);
-  const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+ACTOR_ID+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
-  const job:SearchJob={searchId:id,source:'linkedin',runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
+  const actor=provider==='threads'?threadsInput(input,plan.aliases):actorInput(input,plan.aliases);
+  const actorId=provider==='threads'?THREADS_ACTOR_ID:ACTOR_ID;
+  const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+actorId+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
+  const job:SearchJob={searchId:id,source:provider,runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:[plan.warning,provider==='threads'?threadsCoverageWarning:''].filter(Boolean).join(' ')||undefined,planUsage:plan.usage};
   await store.plan(id,{queries:actor.searchQueries,aliases:plan.aliases,planSource:plan.source},await signJob(job,process.env.APIFY_TOKEN!));
   return json(await view((await store.get(id,user.userId))!,user.userId));
  }catch(e){const message=e instanceof Error?e.message:'Не удалось начать поиск.';await store.fail(id,message);return json({error:message},502);}

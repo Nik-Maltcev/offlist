@@ -1,0 +1,28 @@
+[Unit]
+Description=Post Radar application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=postradar
+Group=postradar
+WorkingDirectory=/opt/post-radar/runtime
+Environment=NODE_ENV=production
+Environment=POST_RADAR_RELEASE=/opt/post-radar/current
+Environment=POST_RADAR_STATE=/var/lib/post-radar/data
+Environment=PORT=8787
+EnvironmentFile=/etc/post-radar/app.env
+ExecStart=/opt/post-radar/node/bin/node /opt/post-radar/runtime/server.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/post-radar
+
+[Install]
+WantedBy=multi-user.target

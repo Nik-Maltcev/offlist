@@ -1,7 +1,10 @@
 import {notFound} from 'next/navigation';
 import {isSiteLocale,localeInfo} from '../../lib/locales';
+import {OrganizationSchema} from '../../components/structured-data';
 import '../globals.css';
 export default async function LocaleLayout({children,params}:{children:React.ReactNode;params:Promise<{locale:string}>}){
  const {locale}=await params;if(!isSiteLocale(locale))notFound();
- return <html lang={localeInfo[locale].lang}><body>{children}</body></html>;
+ const gaId=process.env.GA_MEASUREMENT_ID,ga=gaId&&/^G-[A-Z0-9]+$/.test(gaId)?gaId:'';
+ const tawkSrc={'en-ca':process.env.TAWK_TO_SRC,de:process.env.TAWK_TO_SRC_DE,fr:process.env.TAWK_TO_SRC_FR,'pt-br':process.env.TAWK_TO_SRC_PTBR}[locale]??process.env.TAWK_TO_SRC,tawk=tawkSrc&&/^https:\/\/embed\.tawk\.to\/[A-Za-z0-9]+\/[A-Za-z0-9]+$/.test(tawkSrc)?tawkSrc:'';
+ return <html lang={localeInfo[locale].lang} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:"try{if(localStorage.getItem('offlist-design-version')==='v2')document.documentElement.setAttribute('data-design','v2');}catch(e){}"}}/></head><body><link rel="icon" type="image/svg+xml" href="/favicon.svg"/><meta name="theme-color" content="#f6f5f1"/><meta name="google-site-verification" content="l8_6VYDikmwEDjoSVQqCNNEMt4DebJQzM3V-_isHamY"/>{ga&&<><script async src={'https://www.googletagmanager.com/gtag/js?id='+ga}/><script dangerouslySetInnerHTML={{__html:"window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','"+ga+"');(function(){var h='';try{h=new URL(document.referrer).hostname;}catch(e){}if(/(^|\\.)(chatgpt\\.com|openai\\.com|perplexity\\.ai|claude\\.ai|anthropic\\.com|gemini\\.google\\.com|copilot\\.microsoft\\.com)$/.test(h))gtag('event','ai_referral',{ai_source:h});})();"}}/></>}{tawk&&<script dangerouslySetInnerHTML={{__html:"var Tawk_API=Tawk_API||{},Tawk_LoadStart=new Date();(function(){var s1=document.createElement('script'),s0=document.getElementsByTagName('script')[0];s1.async=true;s1.src='"+tawk+"';s1.charset='UTF-8';s1.setAttribute('crossorigin','*');s0.parentNode.insertBefore(s1,s0);})();"}}/>}<OrganizationSchema/>{children}</body></html>;
 }

@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up Post Radar database
+After=post-radar.service
+
+[Service]
+Type=oneshot
+User=postradar
+Group=postradar
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/post-radar/runtime/backup.py
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/post-radar
+NoNewPrivileges=true

@@ -1,0 +1,7 @@
+{
+  "name": "post-radar-vps-runtime",
+  "private": true,
+  "type": "module",
+  "dependencies": { "miniflare": "4.20260515.0" },
+  "engines": { "node": ">=24" }
+}

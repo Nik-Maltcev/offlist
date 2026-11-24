@@ -1,19 +1,21 @@
+import {candidateQueries,assessCandidate} from './hr.ts';
 import { expandedTerms, searchTerms, matchesTerm, fold } from './roles.ts';
 import type { Analysis } from './deepseek.ts';
 import {freelanceQueries,freelanceVerdict,type SearchMode} from './freelance.ts';
 import {postSource,type PostSource} from './post-source.ts';
-export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; source?:PostSource;subreddit?:string;flair?:string; demo?:boolean; searchRole?:string; searchId?:string; analysis?:Analysis };
-export type Filters = { role:string; aliases:string; location:string; days:number; remote:boolean; hrOnly:boolean; hiringOnly:boolean; mode?:SearchMode;source?:PostSource };
+export type Post = { id:string; text:string; author:string; headline:string; url:string; profileUrl:string; postedAt:number|null; source?:PostSource;subreddit?:string;flair?:string; demo?:boolean; searchRole?:string; searchId?:string; searchMode?:SearchMode; analysisStatus?:'complete'|'failed'; analysis?:Analysis };
+export type Filters = { role:string; aliases:string; location:string; days:number; remote:boolean; hrOnly:boolean; hiringOnly:boolean; mode?:SearchMode;source?:PostSource;language?:string };
 export function mergePosts(existing:Post[],incoming:Post[]) {
  const seen=new Set(existing.map(p=>p.id));return [...existing,...incoming.filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;})];
 }
-const hiring = /(?:ищем|ищет|приглашаем|требуется|требуются|ваканси[яиюй]|открыт[аы]?\s+(?:позици|ваканси)|в\s+поиске\s+(?:коллег|специалист)|присоединяйтесь|we(?:['’]re| are) hiring|i(?:['’]m| am) hiring|looking for (?:a |an )?(?:new |talented )|join (?:our|the) team|open (?:role|position)|hiring|vacancy|vacancies)/iu;
-const seeking = /(?:ищу\s+(?:работу|новую\s+работу|ваканси|новые\s+возможности)|в\s+поиске\s+(?:работы|новой\s+работы)|open\s+to\s+work|looking\s+for\s+(?:a\s+|my\s+next\s+)?(?:job|opportunit|new\s+role))/iu;
-const closed = /(?:вакансия\s+закрыта|позиция\s+закрыта|position\s+(?:is\s+)?filled|no longer hiring)/iu;
-const hr = /(?:recruit|talent acquisition|people partner|human resources|personalwesen|personalreferent|ressources humaines|recrutement|\brh\b|\bhr\b|рекрутер|подбор персонала|эйчар)/iu;
+const hiring = /(?:ищем|ищет|приглашаем|требуется|требуются|ваканси[яиюй]|открыт[аы]?\s+(?:позици|ваканси)|в\s+поиске\s+(?:коллег|специалист)|присоединяйтесь|we(?:['’]re| are) hiring|i(?:['’]m| am) hiring|looking for (?:a |an )?(?:new |talented )|join (?:our|the) team|open (?:role|position)|hiring|vacancy|vacancies|contratando|vagas?\s+(?:aberta|dispon[ií]vel)|estamos\s+buscando|procuramos)/iu;
+const seeking = /(?:ищу\s+(?:работу|новую\s+работу|ваканси|новые\s+возможности)|в\s+поиске\s+(?:работы|новой\s+работы)|open\s+to\s+work|looking\s+for\s+(?:a\s+|my\s+next\s+)?(?:job|opportunit|new\s+role)|procurando\s+(?:emprego|trabalho|vaga|novas\s+oportunidades)|aberto\s+a\s+(?:novas\s+)?oportunidades|em\s+busca\s+de\s+(?:emprego|trabalho|oportunidades)|buscando\s+(?:emprego|trabalho|recoloca[cç][aã]o))/iu;
+const closed = /(?:вакансия\s+закрыта|позиция\s+закрыта|position\s+(?:is\s+)?filled|no longer hiring|vaga\s+(?:foi\s+)?(?:fechada|preenchida)|posi[cç][aã]o\s+(?:foi\s+)?preenchida|n[aã]o\s+estamos\s+mais\s+contratando)/iu;
+const hr = /(?:recruit|talent acquisition|people partner|human resources|personalwesen|personalreferent|ressources humaines|recrutement|recrutamento|recrutador[a]?|recursos\s+humanos|\brh\b|\bhr\b|рекрутер|подбор персонала|эйчар)/iu;
 export function terms(f: Pick<Filters,'role'|'aliases'>) { return expandedTerms(f.role,f.aliases); }
 export function queries(f: Pick<Filters,'role'|'aliases'|'mode'>, language:string) {
-  const titles=searchTerms(f.role,f.aliases,language);
+  const titles=searchTerms(f.role,f.aliases,f.mode==='hr'&&language==='ru'?'both':language);
+  if(f.mode==='hr')return candidateQueries(titles,language);
   if(f.mode==='freelance')return freelanceQueries(titles,language);
   const quote=(s:string)=>'"'+s.replace(/["\\\n\r]/g,' ').trim()+'"';
   // One broad query keeps inflections/unusual wording; phrase queries reduce loose keyword spam.
@@ -21,7 +23,7 @@ export function queries(f: Pick<Filters,'role'|'aliases'|'mode'>, language:strin
   if(titles.length>=4){
     const translated=titles.find(title=>!/[а-я]/i.test(title))??titles[0];
     const target=fold(translated)===fold(titles[0])?quote(translated):`(${quote(translated)} OR ${quote(titles[0])})`;
-    const signals=language.startsWith('de')?'hiring OR "wir suchen" OR "wir stellen ein" OR gesucht':language.startsWith('fr')?'hiring OR "nous recrutons" OR "nous recherchons" OR recrutement':language==='en'?'hiring OR vacancy OR "join our team"':'hiring OR вакансия OR ищем OR "join our team"';
+    const signals=language.startsWith('de')?'hiring OR "wir suchen" OR "wir stellen ein" OR gesucht':language.startsWith('fr')?'hiring OR "nous recrutons" OR "nous recherchons" OR recrutement':language.startsWith('pt')?'hiring OR "estamos contratando" OR "vaga aberta" OR contratando':language==='en'?'hiring OR vacancy OR "join our team"':'hiring OR вакансия OR ищем OR "join our team"';
     selected[selected.length-1]=`${target} AND (${signals})`;
   }
   return selected;
@@ -40,8 +42,30 @@ export function normalize(payload:unknown):Post[] {
     return [{id,source:'linkedin',text,author:String(a.name??r.authorName??([a.firstName,a.lastName].filter(Boolean).join(' ')))||'Автор не указан',headline:String(a.info??a.headline??r.headline??''),url,profileUrl:safeLinkedInUrl(a.linkedinUrl??a.profileUrl??a.url),postedAt:dateValue(r.postedAt?.timestamp??r.postedAt?.date??r.postedAt??r.postedDate??r.publishedAt??r.posted_at??r.timestamp)}];
   });
 }
+export function detectLanguage(text:string):'ru'|'pt'|'de'|'fr'|'en'{
+ const t=text.toLowerCase();
+ if(/[а-яё]/u.test(t))return 'ru';
+ if(/\b(?:vagas?|contratando|buscando|procuramos|estamos)\b/u.test(t)||(/[ãõ]o|ões|ç[ãa]o/u.test(t)&&/\b(?:voc[eê]|obrigad[oa]|n[aã]o|empresa|equipe|para|com|sem|remoto)\b/u.test(t)))return 'pt';
+ if(/\b(?:wir|suchen|stelle|und|für|mit|unsere|gesucht|einstellung|bewerben)\b/u.test(t)||(t.match(/[äöüß]/gu)||[]).length>=3)return 'de';
+ if(/\b(?:nous|recrutons|recherchons|poste|pour|avec|notre|rejoignez|équipe|vous|recrutement|pourvoir|cherche|candidat|entreprise|société|emploi)\b/u.test(t)||(t.match(/[àâçéèêëîïôùûü]/gu)||[]).length>=3)return 'fr';
+ return 'en';
+}
+export function postLanguage(p:Post):string{
+ const a=p.analysis?.language;
+ if(a&&a!=='uncertain'&&a!=='mixed'&&a!=='other')return a;
+ return detectLanguage(p.text);
+}
+export function allowedLanguages(language?:string):Set<string>|null{
+ if(!language)return null;
+ if(language==='both')return new Set(['ru','en']);
+ const parts=language.split('-').filter(Boolean);
+ return parts.length?new Set(parts):null;
+}
 export function assess(p:Post,f:Filters,now=Date.now()) {
   if(f.source&&postSource(p.source)!==f.source)return null;
+  if(f.mode==='hr')return assessCandidate(p,f,now);
+  const allowed=allowedLanguages(f.language);
+  if(allowed&&!allowed.has(postLanguage(p)))return null;
   const text=p.text.toLowerCase();const reasons:string[]=[];const matched=terms(f).find(t=>matchesTerm(p.text,t));
   const retrievedForRole=!!p.searchRole&&fold(p.searchRole)===fold(f.role);
   const ai=p.analysis&&fold(p.analysis.role)===fold(f.role)?p.analysis:undefined;
@@ -53,9 +77,9 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   const verifiedExclusion=!!ai?.evidence&&ai.confidence>=0.8&&['seeking','closed','discussion','unrelated'].includes(ai.kind);
   if(verifiedExclusion||(closed.test(p.text)&&!aiHiring))return null;
   // Model-reviewed posts never receive a green badge merely from another vacancy's hiring keyword.
-  const localHiring=/(?:wir\s+suchen|wir\s+stellen\s+ein|gesucht|offene\s+stelle|nous\s+(?:recrutons|recherchons)|on\s+recrute|rejoignez\s+notre\s+[eé]quipe|poste\s+[aà]\s+pourvoir)/iu;
-  const localSeeking=/(?:suche\s+(?:ich\s+)?(?:eine[nr]?\s+)?(?:job|arbeit|stelle)|je\s+cherche\s+(?:un\s+)?(?:emploi|poste))/iu;
-  const localClosed=/(?:stelle\s+(?:ist\s+)?besetzt|poste\s+(?:est\s+)?pourvu|recrutement\s+termin[eé])/iu;
+  const localHiring=/(?:wir\s+suchen|wir\s+stellen\s+ein|gesucht|offene\s+stelle|nous\s+(?:recrutons|recherchons)|on\s+recrute|rejoignez\s+notre\s+[eé]quipe|poste\s+[aà]\s+pourvoir|estamos\s+contratando|estamos\s+buscando|procuramos|vagas?\s+(?:abertas?|dispon[ií]veis?)|junte-se\s+ao\s+(?:nosso\s+)?time|venha\s+para\s+o\s+(?:nosso\s+)?time)/iu;
+  const localSeeking=/(?:suche\s+(?:ich\s+)?(?:eine[nr]?\s+)?(?:job|arbeit|stelle)|je\s+cherche\s+(?:un\s+)?(?:emploi|poste)|procurando\s+(?:emprego|trabalho)|em\s+busca\s+de\s+(?:emprego|nova\s+oportunidade)|aberto\s+a\s+oportunidades|buscando\s+recoloca[cç][aã]o)/iu;
+  const localClosed=/(?:stelle\s+(?:ist\s+)?besetzt|poste\s+(?:est\s+)?pourvu|recrutement\s+termin[eé]|vaga\s+(?:foi\s+)?(?:fechada|preenchida)|posi[cç][aã]o\s+(?:foi\s+)?preenchida|recrutamento\s+(?:encerrado|finalizado))/iu;
   if(localClosed.test(p.text)&&!aiHiring)return null;
   const isHiring=ai?aiHiring:!!matched&&(hiring.test(p.text)||localHiring.test(p.text)),isSeeking=(seeking.test(p.text)||localSeeking.test(p.text))&&!aiHiring;
   if((isSeeking&&!isHiring)||(f.hiringOnly&&(!isHiring||isSeeking)))return null;
@@ -63,7 +87,7 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   if(f.mode==='freelance'&&!projectStatus)return null;
   if(f.days&&(p.postedAt===null||p.postedAt<now-f.days*86400000||p.postedAt>now+300000))return null;
   if(f.location&&!text.includes(f.location.toLowerCase().trim()))return null;
-  const isRemote=/(?:remote|удал[её]н|дистанцион|homeoffice|t[eé]l[eé]travail|[aà]\s+distance)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н|kein\s+(?:remote|homeoffice)|pas\s+de\s+t[eé]l[eé]travail|sans\s+t[eé]l[eé]travail)/iu.test(p.text);
+  const isRemote=/(?:remote|удал[её]н|дистанцион|homeoffice|home\s?office|t[eé]l[eé]travail|[aà]\s+distance|remoto)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н|kein\s+(?:remote|homeoffice)|pas\s+de\s+t[eé]l[eé]travail|sans\s+t[eé]l[eé]travail|n[aã]o\s+(?:[eé]\s+)?remoto|sem\s+home\s?office|vaga\s+presencial|100%\s+presencial)/iu.test(p.text);
   if(f.remote&&!isRemote)return null;
   const isHR=postSource(p.source)==='linkedin'&&hr.test(p.headline);if(f.hrOnly&&postSource(p.source)==='linkedin'&&!isHR)return null;
   reasons.push(matched?`Роль или синоним: ${matched}`:postSource(p.source)==='reddit'?'Найден поиском Reddit по этой роли; соответствие нужно проверить':'Найден поиском LinkedIn по этой роли; соответствие нужно проверить');if(ai)reasons.push(`DeepSeek: ${ai.reason}`);if(aiHiring)reasons.push('Модель определила найм по смыслу');else if(isHiring)reasons.push('Есть формулировка о найме');else reasons.push('Найм по выбранной профессии пока не подтверждён — пост оставлен для проверки');if(isSeeking)reasons.push('Есть признаки поиска работы автором; контекст нужно проверить');if(isHR)reasons.push('В профиле автора есть HR / Recruiting');if(isRemote)reasons.push('Указана удалённая работа');

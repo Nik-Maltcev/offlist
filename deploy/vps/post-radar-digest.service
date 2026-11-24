@@ -1,0 +1,18 @@
+[Unit]
+Description=Post Radar weekly hiring digest
+After=post-radar.service
+Wants=post-radar.service
+
+[Service]
+Type=oneshot
+User=postradar
+Group=postradar
+WorkingDirectory=/opt/post-radar/runtime
+EnvironmentFile=/etc/post-radar/app.env
+ExecStart=/bin/sh /opt/post-radar/runtime/digest.sh
+TimeoutStartSec=300
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

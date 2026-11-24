@@ -69,17 +69,17 @@ const families = [
 export function fold(value:string) { return value.normalize('NFKC').toLowerCase().replace(/ё/g,'е').replace(/[-–—/]/g,' ').replace(/\s+/g,' ').trim(); }
 function titleKey(value:string) {return fold(value).replace(/^(?:(?:senior|junior|middle|lead|staff|principal|старший|младший|ведущий)\s+)+/,'');}
 export function uniqueTerms(values:readonly string[]) { const seen=new Set<string>();return values.map(s=>s.trim()).filter(s=>{const key=fold(s);if(!key||seen.has(key))return false;seen.add(key);return true;}); }
-function familyFor(role:string) {const key=titleKey(role);return families.find(group=>[...group,...(localRoleTitles[group[0]]?.de??[]),...(localRoleTitles[group[0]]?.fr??[])].some(title=>titleKey(title)===key));}
+function familyFor(role:string) {const key=titleKey(role);return families.find(group=>[...group,...(localRoleTitles[group[0]]?.de??[]),...(localRoleTitles[group[0]]?.fr??[]),...(localRoleTitles[group[0]]?.pt??[])].some(title=>titleKey(title)===key));}
 export function automaticAliases(role:string,language='all') {
  const group=familyFor(role);if(!group)return [];
  const localized=localRoleTitles[group[0]],english=group.filter(t=>!/[а-я]/i.test(t)),russian=group.filter(t=>/[а-я]/i.test(t));
- const de=localized?.de??[],fr=localized?.fr??[];
- const values=language==='en'?english:language==='de'?de:language==='fr'?fr:language==='de-en'?uniqueTerms(de.flatMap((t,i)=>[t,english[i]??'']).concat(english)):language==='fr-en'?uniqueTerms(fr.flatMap((t,i)=>[t,english[i]??'']).concat(english)):language==='ru'?russian:language==='both'?[...group]:[...group,...de,...fr];
+ const de=localized?.de??[],fr=localized?.fr??[],pt=localized?.pt??[];
+ const values=language==='en'?english:language==='de'?de:language==='fr'?fr:language==='pt'?pt:language==='de-en'?uniqueTerms(de.flatMap((t,i)=>[t,english[i]??'']).concat(english)):language==='fr-en'?uniqueTerms(fr.flatMap((t,i)=>[t,english[i]??'']).concat(english)):language==='pt-en'?uniqueTerms(pt.flatMap((t,i)=>[t,english[i]??'']).concat(english)):language==='ru'?russian:language==='both'?[...group]:[...group,...de,...fr,...pt];
  return uniqueTerms(values).filter(title=>fold(title)!==fold(role));
 }
 export function expandedTerms(role:string,aliases:string) {return uniqueTerms([role,...aliases.split(','),...automaticAliases(role)]).slice(0,24);}
 export function searchTerms(role:string,aliases:string,language:string) {
- if(['de','fr','de-en','fr-en','en'].includes(language)){
+ if(['de','fr','pt','de-en','fr-en','pt-en','en'].includes(language)){
   // Keep local titles near the front; user/model variants remain available for rare professions.
   return uniqueTerms([role.trim(),...automaticAliases(role,language),...aliases.split(',').filter(t=>!/[а-я]/i.test(t))]).slice(0,6);
  }

@@ -6,16 +6,19 @@ export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
 export const APIFY_ROOT = 'https://api.apify.com/v2';
 export const MAX_POSTS_PER_QUERY = 500;
 export const DATASET_PAGE_SIZE = 100;
-export type SearchInput = {role:string; aliases:string; language:string; days:number; locale?:'ru'|'en-ca'|'de'|'fr';mode?:'jobs'|'freelance';source?:PostSource};
+export type SearchInput = {role:string; aliases:string; language:string; days:number; locale?:'ru'|'en-ca'|'de'|'fr'|'pt-br';mode?:'jobs'|'freelance'|'hr';source?:PostSource};
 export type SearchJob = {runId:string; source?:PostSource;reddit?:{queryIndex:number;after?:string};queries:string[]; key:string; userId:string; expires:number; searchId?:string; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
 export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
 const encoder = new TextEncoder();
 
 export function validSearchInput(b:any): b is SearchInput {
- return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both','de','fr','de-en','fr-en'].includes(b.language) && periodOptions(b.mode).includes(b.days) && (b.locale===undefined||['ru','en-ca','de','fr'].includes(b.locale)) && (b.mode===undefined||['jobs','freelance'].includes(b.mode)) && (b.source===undefined||['linkedin','reddit'].includes(b.source));
+ return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both','de','fr','pt','de-en','fr-en','pt-en'].includes(b.language) && periodOptions(b.mode).includes(b.days) && (b.locale===undefined||['ru','en-ca','de','fr','pt-br'].includes(b.locale)) && (b.mode===undefined||['jobs','freelance','hr'].includes(b.mode)) && (b.source===undefined||['linkedin','reddit','threads'].includes(b.source)) && (b.source!=='threads'||b.mode==='hr') && (b.mode!=='hr'||(b.source!=='reddit'&&b.days!==0&&['ru','en','de','fr','pt'].includes(b.language)));
 }
 export function actorInput(b:SearchInput,aliases:string[]=[]) {
- return {searchQueries:queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',14:'month',30:'month'} as Record<number,string>)[b.days],sortBy:'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
+ // Verified 2026-10-28: this provider returned zero for nine Russian date-sorted
+ // searches, but 150 records for Russian relevance-sorted controls. The exact
+ // selected date range is still enforced server-side before AI analysis.
+ return {searchQueries:queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',14:'month',30:'month'} as Record<number,string>)[b.days],sortBy:b.mode==='hr'&&b.language==='ru'?'relevance':'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
 }
 function encode(bytes:Uint8Array) {return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function decode(s:string) {return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}
@@ -33,7 +36,7 @@ export async function readJob(token:string,secret:string,userId:string,now=Date.
   const job=JSON.parse(new TextDecoder().decode(decode(parts[0])));
   if(job.userId!==userId||typeof job.expires!=='number'||job.expires<now||!Array.isArray(job.queries)||!job.queries.length||job.queries.some((q:unknown)=>typeof q!=='string'||q.length>1000)||typeof job.key!=='string')return null;
   if(job.source==='reddit'){if(job.runId!=='reddit'||!Number.isSafeInteger(job.reddit?.queryIndex)||job.reddit.queryIndex<0||job.reddit.queryIndex>=job.queries.length||(job.reddit.after!==undefined&&!/^t3_[a-z0-9]+$/i.test(job.reddit.after)))return null;}
-  else if((job.source!==undefined&&job.source!=='linkedin')||!/^\w{17}$/.test(job.runId))return null;
+  else if((job.source!==undefined&&job.source!=='linkedin'&&job.source!=='threads')||!/^\w{17}$/.test(job.runId))return null;
   if(job.offset!==undefined&&(!Number.isSafeInteger(job.offset)||job.offset<0))return null;
   if(job.total!==undefined&&(!Number.isSafeInteger(job.total)||job.total<0))return null;
   return job;
@@ -46,7 +49,10 @@ export async function datasetPage(datasetId:string,offset:number,total:number|un
  if(!Array.isArray(rows))throw new Error('Apify не вернул список постов.');
  if(!rows.length&&offset<count)throw new Error('Apify вернул пустую страницу до конца выдачи. Уже полученные посты сохранены.');
  const nextOffset=offset+rows.length;
- return {rows,total:count,nextOffset,done:nextOffset>=count};
+ // Dataset metadata can lag behind newly committed post/coverage rows. A full
+ // page must be followed even when the original itemCount has been reached.
+ const observedTotal=Math.max(count,nextOffset);
+ return {rows,total:observedTotal,nextOffset,done:rows.length<DATASET_PAGE_SIZE&&nextOffset>=count};
 }
 export async function apifyFetch<T=unknown>(path:string,secret:string,options:RequestInit={}):Promise<T> {
  const headers=new Headers(options.headers);headers.set('Authorization',`Bearer ${secret}`);

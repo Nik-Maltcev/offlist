@@ -2,7 +2,7 @@ import {uiCopy} from './ui-copy.ts';
 import {serverCopy} from './server-copy.ts';
 import type {Locale} from './locales.ts';
 export const translationRows=[...uiCopy,...serverCopy];
-const maps=Object.fromEntries((['en-ca','de','fr'] as const).map((locale,i)=>[locale,new Map(translationRows.map(row=>[row[0],row[i+1]]))])) as Record<Exclude<Locale,'ru'>,Map<string,string>>;
+const maps=Object.fromEntries((['en-ca','de','fr','pt-br'] as const).map((locale,i)=>[locale,new Map(translationRows.map(row=>[row[0],row[i+1]]))])) as Record<Exclude<Locale,'ru'>,Map<string,string>>;
 const fragments=[...translationRows].filter(row=>row[0].length>=4).sort((a,b)=>b[0].length-a[0].length);
 export function translate(locale:Locale,value:string){
  if(locale==='ru'||!value)return value;

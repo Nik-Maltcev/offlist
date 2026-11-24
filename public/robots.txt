@@ -1,7 +1,58 @@
+# AI crawlers — explicit access (AIO Playbook, Phase 1.1)
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
+User-agent: GoogleOther
+Allow: /
+Disallow: /api/
+Disallow: /callback
+Disallow: /signin-with-chatgpt
+Disallow: /signout-with-chatgpt
+
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /callback
 Disallow: /signin-with-chatgpt
 Disallow: /signout-with-chatgpt
-Sitemap: https://post-radar-hiring.candymacaw4.chatgpt.site/sitemap.xml
+
+Sitemap: https://offlist.work/sitemap.xml

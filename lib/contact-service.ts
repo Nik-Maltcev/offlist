@@ -9,7 +9,7 @@ export async function contactLookup(store:ContactStore,url:string,provider:Conta
   const id=crypto.randomUUID();if(await store.claim(url,provider,id)){
    row=(await store.get(url,provider))!;
    try{
-    const runId=provider==='apify'?(await apifyFetch<any>('/acts/'+CONTACT_ACTOR+'/runs?timeout=600&waitForFinish=1&restartOnError=false',key,{method:'POST',body:JSON.stringify({profileScraperMode:'Profile details + email search ($10 per 1k)',queries:[url]})})).data?.id:(await fullenrichFetch('/contact/enrich/bulk',key,{name:'Post Radar — рабочая почта автора',data:[{linkedin_url:url,enrich_fields:['contact.work_emails'],custom:{contact_lookup_id:id}}]})).enrichment_id;
+    const runId=provider==='apify'?(await apifyFetch<any>('/acts/'+CONTACT_ACTOR+'/runs?timeout=600&waitForFinish=1&restartOnError=false',key,{method:'POST',body:JSON.stringify({profileScraperMode:'Profile details + email search ($10 per 1k)',queries:[url]})})).data?.id:(await fullenrichFetch('/contact/enrich/bulk',key,{name:'Offlist — рабочая почта автора',data:[{linkedin_url:url,enrich_fields:['contact.work_emails'],custom:{contact_lookup_id:id}}]})).enrichment_id;
     if(typeof runId!=='string'||!runId)throw new Error('Сервис не подтвердил запуск.');await store.running(row,runId);
    }catch(e){await store.fail(row,e instanceof Error?e.message:'Не удалось начать поиск контакта.');}
    return store.view(await store.get(url,provider),provider);

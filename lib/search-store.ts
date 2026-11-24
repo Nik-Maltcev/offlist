@@ -1,11 +1,21 @@
+import {mergeWarnings} from './warnings.ts';
 import {assess,type Filters,type Post} from './posts.ts';
 import {FREE_POSTS} from './paywall.ts';
+import type {SearchMode} from './freelance.ts';
 export type StoredSearch={id:string;user_id:string;fingerprint:string;role:string;input_json:string;plan_json:string;job:string;status:string;processed:number;total:number;cost_usd:number;tokens:number;warning:string;created_at:number;updated_at:number};
+const normRole=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 export class SearchStore{
  private db:D1Database;
  constructor(db:D1Database){this.db=db;}
+ private parseRoles(value:string):string[]{try{const a=JSON.parse(value);return Array.isArray(a)?a.filter((x):x is string=>typeof x==='string').map(normRole):[];}catch{return [];}}
+ private async activeGrants(userId:string){return (await this.db.prepare("SELECT mode,role_scope FROM access_grants WHERE user_id=? AND status='active' AND expires_at>? ORDER BY expires_at DESC").bind(userId,Date.now()).all<{mode:string;role_scope:string}>()).results.map(g=>({mode:g.mode,roles:this.parseRoles(g.role_scope)}));}
+ private async grantRoles(userId:string,mode:SearchMode){const g=(await this.activeGrants(userId)).find(x=>x.mode===mode||x.mode==='');return g?g.roles:[];}
  async get(id:string,userId:string){return this.db.prepare('SELECT * FROM searches WHERE id=? AND user_id=?').bind(id,userId).first<StoredSearch>();}
- async recent(userId:string){return (await this.db.prepare('SELECT id,role,created_at,status,COALESCE(json_extract(input_json,\'$.source\'),\'linkedin\') AS source,COALESCE(json_extract(input_json,\'$.mode\'),\'jobs\') AS mode,EXISTS(SELECT 1 FROM checkouts c WHERE c.search_id=searches.id AND c.user_id=searches.user_id AND c.status=\'paid\') AS paid FROM searches WHERE user_id=? ORDER BY created_at DESC LIMIT 30').bind(userId).all()).results;}
+ async recent(userId:string){
+  const rows=(await this.db.prepare('SELECT id,role,created_at,status,COALESCE(json_extract(input_json,\'$.source\'),\'linkedin\') AS source,COALESCE(json_extract(input_json,\'$.mode\'),\'jobs\') AS mode,EXISTS(SELECT 1 FROM checkouts c WHERE c.search_id=searches.id AND c.user_id=searches.user_id AND c.status=\'paid\') AS paid FROM searches WHERE user_id=? ORDER BY created_at DESC LIMIT 30').bind(userId).all<{id:string;role:string;created_at:number;status:string;source:string;mode:string;paid:number}>()).results;
+  const grants=await this.activeGrants(userId);if(grants.length)for(const r of rows)if(!r.paid&&grants.some(g=>(g.mode===r.mode||g.mode==='')&&g.roles.includes(normRole(r.role))))r.paid=1;
+  return rows;
+ }
  async unseen(id:string,posts:Post[]){
   const known=new Set<string>();for(let i=0;i<posts.length;i+=80){const ids=posts.slice(i,i+80).map(p=>p.id);if(!ids.length)continue;const rows=await this.db.prepare('SELECT post_id FROM search_posts WHERE search_id=? AND post_id IN ('+ids.map(()=>'?').join(',')+')').bind(id,...ids).all<{post_id:string}>();rows.results.forEach(r=>known.add(r.post_id));}return posts.filter(p=>!known.has(p.id));
  }
@@ -16,12 +26,17 @@ export class SearchStore{
  async append(search:StoredSearch,posts:Post[],offset:number,nextOffset:number,total:number,done:boolean,job:string,cost:number,tokens:number,warning:string){
   const input=JSON.parse(search.input_json),plan=JSON.parse(search.plan_json);
   const filters:Filters={...input,aliases:[input.aliases,...(plan.aliases??[])].join(',')};
-  const writes=posts.map((post,index)=>{const a=assess(post,filters,search.created_at);return this.db.prepare('INSERT OR IGNORE INTO search_posts(search_id,post_id,post_json,ordinal,eligible,score,posted_at) VALUES(?,?,?,?,?,?,?)').bind(search.id,post.id,JSON.stringify(post),offset+index,a?1:0,a?.score??0,post.postedAt??0);});
-  const warnings=[...new Set([search.warning,warning].filter(Boolean))].join(' ');
+  const writes=posts.map((post,index)=>{const a=assess(post,filters,search.created_at);return this.db.prepare('INSERT OR IGNORE INTO search_posts(search_id,post_id,post_json,ordinal,eligible,score,posted_at) VALUES(?,?,?,?,?,?,?)').bind(search.id,post.id,JSON.stringify({...post,searchMode:input.mode??'jobs'}),offset+index,a?1:0,a?.score??0,post.postedAt??0);});
+  const warnings=mergeWarnings(search.warning,warning);
   writes.push(this.db.prepare('UPDATE searches SET processed=?,total=?,status=?,job=?,cost_usd=?,tokens=tokens+?,warning=?,updated_at=? WHERE id=? AND processed=?').bind(nextOffset,total,done?'complete':'analyzing',job,cost,tokens,warnings,Date.now(),search.id,offset));
   await this.db.batch(writes);
  }
- async paid(id:string,userId:string){return !!await this.db.prepare("SELECT session_id FROM checkouts WHERE search_id=? AND user_id=? AND status='paid' LIMIT 1").bind(id,userId).first();}
+ async paid(id:string,userId:string){
+  if(await this.db.prepare("SELECT session_id FROM checkouts WHERE search_id=? AND user_id=? AND status='paid' LIMIT 1").bind(id,userId).first())return true;
+  const search=await this.get(id,userId);if(!search)return false;
+  const mode=(JSON.parse(search.input_json).mode??'jobs') as SearchMode;
+  return (await this.grantRoles(userId,mode)).includes(normRole(search.role));
+ }
  async contactPost(id:string,userId:string,postId:string){
   const search=await this.get(id,userId);if(!search||search.status!=='complete')return null;
   if(!await this.paid(id,userId))return (await this.visible(id,false)).find(p=>p.id===postId)??null;

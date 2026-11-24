@@ -30,6 +30,15 @@ export function demoPosts(now=Date.now(),locale:Locale='ru',mode:'jobs'|'freelan
     'Je suis designer produit freelance et je recherche des clients. Voici mon portfolio.',
     'Nous recrutons un designer produit en CDI. Salaire annuel, projets passionnants et télétravail.'
    ],
+   'pt-br':[
+    'Estamos contratando um Product Designer freelance para um projeto: redesenhar o fluxo de reserva no Figma. Três semanas, pagamento por projeto. Remoto no Brasil. Envie portfólio e orçamento.',
+    'Precisamos de um Product Designer para redesenhar cinco telas de checkout antes do lançamento. Envie seu orçamento e disponibilidade. Remoto no Brasil.',
+    'Estamos contratando um Desenvolvedor Python freelance para uma integração de API em seis semanas. Remoto no Brasil. Envie sua tarifa e trabalhos relevantes.',
+    'Buscamos um Analista de Marketing freelance para uma campanha de lançamento de quatro semanas. Remoto no Brasil. Envie sua proposta.',
+    'Precisamos de um Analista de Dados para um projeto pago: três dashboards e uma entrega. Remoto no Brasil. Envie seu orçamento.',
+    'Sou Product Designer freelance e estou buscando novos clientes. Disponível para projetos. Aqui está meu portfólio.',
+    'Estamos contratando um Product Designer para uma vaga fixa CLT. Projetos interessantes, salário e trabalho remoto.'
+   ],
    ru:[
     'Ищем Product Designer на проект: переделать бронирование в Figma. Три недели, оплата за проект. Удалённо. Пришлите портфолио и оценку.',
     'Нужен Product Designer, чтобы сделать пять экранов оформления заказа к запуску. Пришлите стоимость и сроки. Удалённо.',
@@ -73,6 +82,16 @@ export function demoPosts(now=Date.now(),locale:Locale='ru',mode:'jobs'|'freelan
     ['Jamie Moreau','Designer produit','Designer produit, je cherche un emploi en France. Merci pour vos recommandations.',3],
     ['Robin Simon','Design Lead','Cinq leçons de mon travail de designer produit : recherche, collaboration et transmission.',5],
     ['Avery Michel','Recrutement','Nous recrutons un designer produit. Le poste est pourvu, merci pour votre intérêt !',12]
+   ],
+   'pt-br':[
+    ['Alex Moraes','Talent Acquisition','Estamos contratando um Product Designer para o nosso time B2B em São Paulo. Remoto no Brasil. Envie seu portfólio para saber mais sobre a vaga.',2],
+    ['Sam Lima','Fundador · Example Studio','Procuramos um Product Designer para tocar discovery e delivery. Rio de Janeiro, híbrido. Me chama no direct com seu portfólio.',6],
+    ['Taylor Martins','Recrutador','Estamos contratando um Desenvolvedor Python. Python, SQL e APIs. Remoto no Brasil. Me chama para mais detalhes.',4],
+    ['Jordan Souza','People Partner','Estamos contratando um Analista de Marketing para o time de conteúdo e B2B em Belo Horizonte. Remoto no Brasil.',13],
+    ['Casey Oliveira','Recrutadora','Estamos contratando um Analista de Dados. SQL, dashboards e curiosidade. São Paulo, remoto.',28],
+    ['Jamie Ferreira','Product Designer','Product Designer procurando emprego. Aberto a oportunidades no Brasil. Agradeço indicações!',3],
+    ['Robin Gomes','Design Lead','Cinco lições de quem trabalha como Product Designer: pesquisa, colaboração e melhores handoffs.',5],
+    ['Avery Rocha','Recrutamento','Estávamos contratando um Product Designer. Vaga preenchida, obrigado pelo interesse!',12]
    ]
   } as const;
   return content[locale].map(([author,headline,text,hours],i)=>({id:`demo-${locale}-${i}`,author,headline,text,postedAt:now-hours*3600000,url:'',profileUrl:'',demo:true}));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize, assess, queries} from '../lib/posts.ts';
+import {normalize, assess, queries, detectLanguage, allowedLanguages} from '../lib/posts.ts';
 const now=Date.parse('2026-10-10T10:00:00Z');
 const filters={role:'designer',aliases:'дизайнер',location:'',days:7,remote:false,hrOnly:false,hiringOnly:true};
 const p={id:'x',text:'We are hiring a designer, remote',author:'A',headline:'Founder',url:'',profileUrl:'',postedAt:now-3600000};
@@ -33,4 +33,34 @@ test('HarvestAPI response preserves post URL, author headline and publication da
  assert.equal(post.headline,'Talent Acquisition');
  assert.equal(post.postedAt,now);
  assert.ok(assess(post,{...filters,hrOnly:true},now));
+});
+test('detectLanguage separates ru/pt/de/fr from English hiring posts',()=>{
+ assert.equal(detectLanguage('Ищем дизайнера в команду, удалённо'),'ru');
+ assert.equal(detectLanguage('Estamos contratando um designer, remoto'),'pt');
+ assert.equal(detectLanguage('Vaga aberta: designer. Remoto.'),'pt');
+ assert.equal(detectLanguage('Wir suchen einen Designer, remote'),'de');
+ assert.equal(detectLanguage('Nous recrutons un designer, poste à pourvoir'),'fr');
+ assert.equal(detectLanguage('We are hiring a designer, remote'),'en');
+ assert.equal(detectLanguage('We are hiring a designer in São Paulo, remote'),'en');
+});
+test('allowedLanguages maps locale combos to post-language sets',()=>{
+ assert.deepEqual([...allowedLanguages('en')],['en']);
+ assert.deepEqual([...allowedLanguages('both')].sort(),['en','ru']);
+ assert.deepEqual([...allowedLanguages('de-en')].sort(),['de','en']);
+ assert.deepEqual([...allowedLanguages('pt-en')].sort(),['en','pt']);
+ assert.equal(allowedLanguages(undefined),null);
+});
+test('assess filters post language to the selected combo',()=>{
+ const ru={...p,text:'Ищем дизайнера в команду, удалённо'};
+ const pt={...p,text:'Estamos contratando um designer, remoto'};
+ const de={...p,text:'Wir suchen einen Designer, remote'};
+ assert.equal(assess(ru,{...filters,language:'en'},now),null);
+ assert.equal(assess(pt,{...filters,language:'en'},now),null);
+ assert.ok(assess(p,{...filters,language:'en'},now));
+ assert.ok(assess(ru,{...filters,language:'both'},now));
+ assert.equal(assess(pt,{...filters,language:'both'},now),null);
+ assert.ok(assess(de,{...filters,language:'de-en'},now));
+ assert.ok(assess(pt,{...filters,language:'pt-en'},now));
+ assert.equal(assess(ru,{...filters,language:'pt-en'},now),null);
+ assert.ok(assess(ru,{...filters,language:undefined},now));
 });

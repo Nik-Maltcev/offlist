@@ -1,0 +1,96 @@
+import http from 'node:http';
+import {DatabaseSync} from 'node:sqlite';
+import {randomBytes,randomUUID,createHash} from 'node:crypto';
+import {mkdirSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {accountPage} from './account-page.mjs';
+
+const cookieName='__Host-offlist_session',digest=value=>createHash('sha256').update(value).digest('hex');
+export function safeReturn(value){try{const url=new URL(value||'/en-ca','https://offlist.work');return url.origin==='https://offlist.work'&&!url.pathname.startsWith('/auth')?url.pathname+url.search:'/en-ca';}catch{return '/en-ca';}}
+export function createGateway({database,origin='https://offlist.work',upstream='http://127.0.0.1:8787',secure=true,clock=Date.now,sendMail,mailReady=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM)}={}){
+ const db=new DatabaseSync(database);
+ db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+ CREATE TABLE IF NOT EXISTS email_accounts(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+ CREATE TABLE IF NOT EXISTS magic_links(hash TEXT PRIMARY KEY,email TEXT NOT NULL,return_to TEXT NOT NULL,expires_at INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL);`);
+ const sessionCookie=(value,age)=>`${secure?cookieName:'offlist_session'}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure?'; Secure':''}`;
+ function limited(key,max,window){const now=clock();db.prepare('DELETE FROM limits WHERE expires_at<?').run(now);db.prepare('INSERT INTO limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1').run(key,now+window);return db.prepare('SELECT count FROM limits WHERE key=?').get(key).count>max;}
+ function tokenCookie(req){return (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith((secure?cookieName:'offlist_session')+'='))?.split('=')[1];}
+ function identity(req){const token=tokenCookie(req);if(!token||!/^[a-f0-9]{64}$/.test(token))return null;return db.prepare('SELECT a.id,a.email FROM sessions JOIN email_accounts a ON a.id=sessions.user_id WHERE sessions.hash=? AND expires_at>?').get(digest(token),clock())??null;}
+ const send=sendMail||async function({email,url}){
+  let mailLocale='en';try{const rt=new URL(url).searchParams.get('return_to')||'';mailLocale=rt.startsWith('/de')?'de':rt.startsWith('/fr')?'fr':rt.startsWith('/pt-br')?'pt':'en';}catch{}
+  const mailStrings={en:{h2:'Sign in to Offlist',p:'Use the button below to sign in to your Offlist account.',button:'Continue to Offlist',expiry:'This link expires in 15 minutes and can be used once. If you did not request it, ignore this email.',footer:'Offlist · Opportunities start with a conversation.'},de:{h2:'Bei Offlist anmelden',p:'Nutzen Sie die Schaltfläche unten, um sich bei Ihrem Offlist-Konto anzumelden.',button:'Weiter zu Offlist',expiry:'Dieser Link läuft in 15 Minuten ab und kann einmal verwendet werden. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese E-Mail.',footer:'Offlist · Chancen beginnen mit einem Gespräch.'},fr:{h2:'Se connecter à Offlist',p:'Utilisez le bouton ci-dessous pour vous connecter à votre compte Offlist.',button:'Continuer vers Offlist',expiry:'Ce lien expire dans 15 minutes et ne peut être utilisé qu’une fois. Si vous ne l’avez pas demandé, ignorez cet e-mail.',footer:'Offlist · Les opportunités commencent par une conversation.'},pt:{h2:'Entrar no Offlist',p:'Use o botão abaixo para entrar na sua conta Offlist.',button:'Continuar para o Offlist',expiry:'Este link expira em 15 minutos e pode ser usado uma vez. Se você não o solicitou, ignore este e-mail.',footer:'Offlist · Oportunidades começam com uma conversa.'}};
+  const m=mailStrings[mailLocale];
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'offlist-login-'+digest(url)},body:JSON.stringify({from:process.env.RESEND_FROM,to:[email],subject:'Your Offlist sign-in link',text:`Sign in to Offlist: ${url}\n\nThis link expires in 15 minutes and can be used once. If you did not request it, ignore this email.`,html:`<div style="background:#f6f5f1;padding:24px;font-family:Arial,Helvetica,sans-serif;"><div style="max-width:600px;margin:0 auto;"><div style="background:#141414;padding:18px 24px;"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:20px;letter-spacing:-1px;color:#f6f5f1;">off<span style="font-weight:normal;">list</span></span></div><div style="background:#ffffff;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#141414;"><h2 style="font-size:18px;font-weight:bold;color:#141414;margin:0 0 12px;">${m.h2}</h2><p style="margin:0 0 18px;line-height:1.6;">${m.p}</p><a href="${url.replace(/&/g,'&amp;')}" style="display:inline-block;background:#c23600;color:#f6f5f1;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:14px;">${m.button}</a><p style="font-size:12px;color:#6b6b66;margin:18px 0 0;line-height:1.6;">${m.expiry}</p></div><div style="border-top:1px solid #e6e5e0;padding:16px 24px;font-size:11px;color:#76766e;">${m.footer}</div></div></div>`}),signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw new Error('Email delivery failed.');
+ };
+ const server=http.createServer(async(req,res)=>{
+  const url=new URL(req.url,origin),user=identity(req),ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress);
+  const reply=(status,body,type='application/json')=>{res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(type==='application/json'?JSON.stringify(body):body);};
+  const redirect=destination=>{res.writeHead(303,{Location:destination,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();};
+  const page=(status,options={})=>{res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");res.setHeader('X-Robots-Tag','noindex, nofollow');return reply(status,accountPage({user,mailReady,returnTo:safeReturn(url.searchParams.get('return_to')),...options}),'text/html');};
+  const form=async()=>{let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)throw new Error('Form too large.');}return new URLSearchParams(raw);};
+  try{
+   if(url.origin!==origin||!req.url.startsWith('/')||req.url.startsWith('//'))return reply(400,{error:'Invalid request URL.'});
+   if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin!==origin)return reply(403,{error:'Request origin rejected.'});
+   if(url.pathname==='/auth/me'&&req.method==='GET')return reply(200,{enabled:true,mailReady,user:user?{id:user.id,username:user.email}:null});
+   if(url.pathname==='/auth'&&req.method==='GET')return page(200);
+   if(url.pathname==='/auth/logout'&&req.method==='POST'){
+    const token=tokenCookie(req);if(token)db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token));res.setHeader('Set-Cookie',sessionCookie('',0));return redirect('/en-ca');
+   }
+   if(url.pathname==='/auth/send'&&req.method==='POST'){
+    if(!mailReady)return page(503,{error:'Email sign-in is being connected. Please try again later.'});
+    if(limited('send:'+ip,10,15*60000))return page(429,{error:'Too many requests. Please try again in 15 minutes.'});
+    const values=await form(),email=(values.get('email')||'').trim().toLowerCase(),returnTo=safeReturn(values.get('return_to'));
+    if(email.length>254||!/^[^\s<>@"\\]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/i.test(email))return page(400,{returnTo,error:'Enter a valid email address.'});
+    if(limited('email:'+digest(email),1,60000))return page(429,{returnTo,error:'A link was requested recently. Wait a minute before requesting another.'});
+    if(limited('mail-budget',100,86400000))return page(429,{returnTo,error:'Email sign-in is temporarily unavailable. Please try again later.'});
+    db.prepare('DELETE FROM magic_links WHERE expires_at<?').run(clock());
+    const token=randomBytes(32).toString('hex');db.prepare('INSERT INTO magic_links VALUES(?,?,?,?)').run(digest(token),email,returnTo,clock()+15*60000);
+    try{await send({email,url:origin+'/auth/verify?token='+token+'&return_to='+encodeURIComponent(returnTo)});}catch{db.prepare('DELETE FROM magic_links WHERE hash=?').run(digest(token));return page(502,{returnTo,error:'We could not send your sign-in email. Please try again later.'});}
+    return page(200,{returnTo,sent:true});
+   }
+   if(url.pathname==='/auth/verify'&&req.method==='GET'){
+    const token=url.searchParams.get('token')||'',link=/^[a-f0-9]{64}$/.test(token)?db.prepare('SELECT return_to FROM magic_links WHERE hash=? AND expires_at>?').get(digest(token),clock()):null;
+    if(!link)return page(400,{error:'This sign-in link is invalid or expired. Request a new link.'});
+    return page(200,{confirmToken:token,user:null,returnTo:link.return_to});
+   }
+   if(url.pathname==='/auth/verify'&&req.method==='POST'){
+    if(limited('verify:'+ip,30,15*60000))return page(429,{error:'Too many attempts. Please try again later.'});
+    const token=(await form()).get('token')||'';if(!/^[a-f0-9]{64}$/.test(token))return page(400,{error:'This sign-in link is invalid or expired.'});
+    db.exec('BEGIN IMMEDIATE');let link,sessionToken;
+    try{
+     link=db.prepare('DELETE FROM magic_links WHERE hash=? AND expires_at>? RETURNING email,return_to').get(digest(token),clock());
+     if(!link){db.exec('ROLLBACK');return page(400,{error:'This sign-in link is invalid or expired. Request a new link.'});}
+     db.prepare('INSERT INTO email_accounts VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run('offlist-'+randomUUID(),link.email,clock());
+     const account=db.prepare('SELECT id FROM email_accounts WHERE email=?').get(link.email),age=30*86400;sessionToken=randomBytes(32).toString('hex');
+     db.prepare('DELETE FROM sessions WHERE expires_at<?').run(clock());db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(sessionToken),account.id,clock()+age*1000);db.exec('COMMIT');
+    }catch(e){db.exec('ROLLBACK');throw e;}
+    res.setHeader('Set-Cookie',sessionCookie(sessionToken,30*86400));return redirect(safeReturn(link.return_to));
+   }
+   if(url.pathname.startsWith('/auth'))return reply(404,{error:'Not found.'});
+   if(url.pathname==='/signin-with-chatgpt')return redirect('/auth?return_to='+encodeURIComponent(safeReturn(url.searchParams.get('return_to'))));
+   if(url.pathname==='/signout-with-chatgpt')return redirect('/auth');
+   if(url.pathname.startsWith('/api/')){
+    if(!user&&(req.method!=='GET'||url.search))return reply(401,{error:'Sign in to your Offlist account to continue.',signInUrl:'/auth?return_to='+encodeURIComponent(safeReturn(req.headers.referer))});
+    if(user&&limited('api:'+user.id,180,60000))return reply(429,{error:'Please wait a minute before retrying.'});
+   }
+   const forwarded={...req.headers};
+   for(const name of Object.keys(forwarded))if(name.startsWith('oai-')||['authorization','cookie','connection','host','x-forwarded-host','x-forwarded-proto','forwarded'].includes(name))delete forwarded[name];
+   forwarded.host=new URL(origin).host;forwarded['x-forwarded-proto']='https';
+   if(user){forwarded['oai-authenticated-user-id']=user.id;forwarded['oai-authenticated-user-email']=user.email;forwarded['oai-authenticated-user-full-name']=encodeURIComponent(user.email.split('@')[0]);forwarded['oai-authenticated-user-full-name-encoding']='percent-encoded-utf-8';}
+   const target=new URL(upstream);target.pathname=url.pathname;target.search=url.search;
+   const proxy=http.request(target,{method:req.method,headers:forwarded},response=>{
+    const headers={...response.headers};delete headers['set-cookie'];headers['cache-control']='private, no-store';res.writeHead(response.statusCode,headers);response.pipe(res);
+   });proxy.on('error',()=>{if(!res.headersSent)reply(502,{error:'The application is temporarily unavailable.'});else res.destroy();});res.on('close',()=>proxy.destroy());req.pipe(proxy);
+  }catch{if(!res.headersSent)reply(500,{error:'Please try again.'});else res.destroy();}
+ });
+ return {server,db,close:()=>new Promise(resolve=>{server.close(()=>{db.close();resolve();});server.closeAllConnections();})};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const state=process.env.POST_RADAR_STATE||'/var/lib/post-radar';mkdirSync(state,{recursive:true,mode:0o700});
+ const {server}=createGateway({database:path.join(state,'accounts.sqlite')});server.listen(Number(process.env.AUTH_PORT||8788),'127.0.0.1',()=>console.log('Offlist magic-link gateway ready on loopback'));
+}

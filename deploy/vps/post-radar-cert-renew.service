@@ -1,0 +1,6 @@
+[Unit]
+Description=Renew Post Radar HTTPS certificate
+
+[Service]
+Type=oneshot
+ExecStart=/opt/post-radar/certbot/bin/certbot renew --quiet --deploy-hook "systemctl reload nginx"

@@ -15,6 +15,27 @@
       "when": 1791998602309,
       "tag": "0001_cold_rafael_vega",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795116897268,
+      "tag": "0002_tired_scorpion",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795164120795,
+      "tag": "0003_icy_rachel_grey",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795165998573,
+      "tag": "0004_shocking_albert_cleary",
+      "breakpoints": true
     }
   ]
 }

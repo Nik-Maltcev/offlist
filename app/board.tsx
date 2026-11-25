@@ -8,7 +8,6 @@ import {plansFor} from '../lib/plans';
 import {boardSegment,searchSegment,type SearchMode} from '../lib/freelance';
 import {LanguageSwitch} from '../components/language-switch';
 import {AccountMenu} from '../components/account-menu';
-import {FontSwitch} from '../components/font-switch';
 import {AuthorContact} from '../components/author-contact';
 import {sourceLabel,type PostSource} from '../lib/post-source';
 import {filterBoard,sortBoard,countByStatus,boardRoles,defaultBoardFilters,BOARD_STATUSES,type BoardItem,type BoardFilters,type BoardStatus,type BoardView,type BoardSort} from '../lib/board';
@@ -186,7 +185,7 @@ export default function Board({locale='en-ca',mode='jobs'}:{locale?:Locale;mode?
  const upgradeLabel=access.expired||paid?t('Продлить пропуск'):t('Купить пропуск');
 
  return <div className="app-shell lk">
-  <div className="main"><header className="topbar"><a className="brand" href={'/'+locale}><BrandScope className="brand-scope"/>ff<span>list</span></a><span><b>{boardName}</b></span><div className="topbar-tools"><FontSwitch locale={locale}/><AccountMenu locale={locale}/><LanguageSwitch locale={locale} section={seg}/></div></header>
+  <div className="main"><header className="topbar"><a className="brand" href={'/'+locale}><BrandScope className="brand-scope"/>ff<span>list</span></a><span><b>{boardName}</b></span><div className="topbar-tools"><AccountMenu locale={locale}/><LanguageSwitch locale={locale} section={seg}/></div></header>
   <main>
    <section className="lk-hero"><div className="lk-hero-top"><div><div className="eyebrow">{t('ЛИЧНЫЙ КАБИНЕТ')}</div><h1>{mode==='jobs'?<>{t('Мои')} <em>{t('вакансии')}</em></>:<em>{boardName}</em>}</h1><p>{t('Доска ваших находок: отмечайте статусы, ведите заметки и возвращайтесь к ним неделя за неделей — без дублей.')}</p></div><div className="lk-hero-actions"><a className="secondary" href={'/'+locale+searchSeg}><Search size={16}/>{t('Запустить поиск')}</a>{!noBoard&&<button className="primary" type="button" onClick={()=>{setManual(true);setError('');}}><Plus size={16}/>{addLabel}</button>}</div></div>
     <div className="lk-plan"><div className="lk-plan-row"><span className={'lk-plan-badge'+(locked?' muted':'')}>{locked?<Lock size={14}/>:<RadarIcon size={14}/>}{planLabel}</span>{paid&&access.expiresAt>0&&<span className="lk-plan-expiry">{t('Действует до')} {fmtDate(access.expiresAt)}</span>}{showUpgrade&&<button type="button" className="primary lk-plan-cta" onClick={openUpgrade}><CreditCard size={16}/>{upgradeLabel}</button>}{!access.billingReady&&!paid&&<span className="lk-plan-expiry">{t('Оплата пока недоступна')}</span>}</div><p>{planMessage}</p>{paid&&access.roleScope.length>0&&<p className="lk-plan-roles"><BriefcaseBusiness size={12}/>{access.roleScope.join(' · ')}</p>}{access.plan==='month'&&!access.expired&&<div className="lk-plan-row lk-sub-row"><span className="lk-plan-expiry">{renewing?t('Автопродление включено'):t('Автопродление отключено')}</span>{renewing&&<button type="button" className="text-button lk-cancel-sub" onClick={()=>void cancelSub()} disabled={cancelling}>{cancelling?t('Проверяем…'):t('Отменить подписку')}</button>}</div>}</div>

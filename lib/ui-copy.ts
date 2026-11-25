@@ -356,4 +356,5 @@ export const uiCopy:readonly (readonly [string,string,string,string,string])[]=[
 ['Начать поиск','Start search','Suche starten','Lancer la recherche','Iniciar busca'],
 ['Минималистичная светлая тема','Clean light theme','Klares helles Design','Thème clair épuré','Tema claro limpo'],
 ['Контрастная студийная тема','Studio contrast theme','Kontrastreiches Studio-Design','Thème studio contrasté','Tema estúdio contrastado'],
+['Шрифт интерфейса','Interface font','Schriftart','Police de l’interface','Fonte da interface'],
 ];

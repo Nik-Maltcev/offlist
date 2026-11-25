@@ -36,11 +36,11 @@ export function DesignSwitch({locale}:{locale:Locale}){
  }
 
  return <div className="design-switch" role="group" aria-label={t('Версия дизайна')}>
-  <button type="button" className={'design-switch-btn'+(version==='v1'?' active':'')} aria-pressed={version==='v1'} onClick={()=>apply('v1')} title={t('Классическая бумажная тема')}>
+  <button type="button" className={'design-switch-btn'+(version==='v1'?' active':'')} aria-pressed={version==='v1'} onClick={()=>apply('v1')} title={t('Минималистичная светлая тема')}>
    <span className="design-dot v1"/>
    <span>V1</span>
   </button>
-  <button type="button" className={'design-switch-btn'+(version==='v2'?' active':'')} aria-pressed={version==='v2'} onClick={()=>apply('v2')} title={t('Тёмная радарная консоль V2')}>
+  <button type="button" className={'design-switch-btn'+(version==='v2'?' active':'')} aria-pressed={version==='v2'} onClick={()=>apply('v2')} title={t('Контрастная студийная тема')}>
    <span className="design-dot v2"/>
    <span>V2</span>
   </button>

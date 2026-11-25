@@ -503,6 +503,14 @@ main{max-width:1120px;padding:24px 28px 0}
 .lk-card:hover{background:#f8fafc;box-shadow:none}
 .lk-status select{border-radius:2px}
 .lk-drawer{border-top:0;border-left:1px solid #c6ccd6}
+.lk-drawer-text{background:#f8fafc;border-color:#c6ccd6;border-radius:2px}
+.lk-note textarea,.lk-form input,.lk-form select,.lk-form textarea,.modal textarea,.lk-view-save input{
+ border-radius:2px;border-color:#b8c0cc;background:#f8fafc;outline-color:#1d4ed8;
+}
+.lk-note textarea:focus,.lk-form input:focus,.lk-form select:focus,.lk-form textarea:focus,.modal textarea:focus,.lk-view-save input:focus{
+ background:#ffffff;border-color:#1d4ed8;
+}
+.lk-check input{accent-color:#1d4ed8}
 .lk-plan-opt{border-radius:2px;border-color:#c6ccd6}
 .lk-plan-opt.active{border-color:#1d4ed8;background:#eff6ff;box-shadow:0 0 0 1px #1d4ed8 inset}
 .modal{border-radius:3px;border:1px solid #c6ccd6}

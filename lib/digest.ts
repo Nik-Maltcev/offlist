@@ -27,19 +27,19 @@ export function digestHtml(posts:BoardItem[],locale:Locale,origin:string){
  const t=(v:string)=>translate(locale,v),boardUrl=origin+'/'+locale+'/account';
  const rows=posts.map(i=>{
   const text=i.post.text.length>180?i.post.text.slice(0,180)+'…':i.post.text;
-  const link=i.post.url?'<a href="'+escapeHtml(i.post.url)+'" style="color:#c23600;text-decoration:underline;font-size:13px">'+t('Открыть пост')+'</a>':'';
-  return '<tr><td style="padding:12px 0;border-bottom:1px solid #e6e5e0"><strong style="font-size:13px;color:#141414">'+escapeHtml(i.post.author)+'</strong><span style="font-size:12px;color:#6b6b66"> · '+escapeHtml(i.role||sourceLabel(i.source))+'</span><br><span style="font-size:13px;color:#141414">'+escapeHtml(text)+'</span><br>'+link+'</td></tr>';
+  const link=i.post.url?'<a href="'+escapeHtml(i.post.url)+'" style="color:#1d4ed8;text-decoration:underline;font-size:13px">'+t('Открыть пост')+'</a>':'';
+  return '<tr><td style="padding:12px 0;border-bottom:1px solid #e4e8ef"><strong style="font-size:13px;color:#111315">'+escapeHtml(i.post.author)+'</strong><span style="font-size:12px;color:#5c626b"> · '+escapeHtml(i.role||sourceLabel(i.source))+'</span><br><span style="font-size:13px;color:#1e293b">'+escapeHtml(text)+'</span><br>'+link+'</td></tr>';
  }).join('');
- return '<div style="background:#f6f5f1;padding:24px;font-family:Arial,Helvetica,sans-serif">'
-  +'<div style="max-width:600px;margin:0 auto">'
-  +'<div style="background:#141414;padding:18px 24px"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:20px;letter-spacing:-1px;color:#f6f5f1">offlist</span></div>'
+ return '<div style="background:#eef1f5;padding:24px;font-family:Arial,Helvetica,sans-serif">'
+  +'<div style="max-width:600px;margin:0 auto;border:1px solid #c6ccd6;background:#ffffff">'
+  +'<div style="border-bottom:1px solid #c6ccd6;padding:18px 24px"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:22px;letter-spacing:-0.6px;color:#111315">off<span style="color:#1d4ed8">list</span></span></div>'
   +'<div style="background:#ffffff;padding:24px">'
-  +'<h2 style="margin:0 0 12px;font-size:18px;font-weight:bold;color:#141414">'+t('Новые вакансии на вашем радаре')+'</h2>'
-  +'<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#141414">'+t('Свежие посты о найме, собранные за неделю. Отмечайте статусы и ведите заметки в кабинете.')+'</p>'
+  +'<h2 style="margin:0 0 12px;font-size:18px;font-weight:bold;color:#111315">'+t('Новые вакансии на вашем радаре')+'</h2>'
+  +'<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#344054">'+t('Свежие посты о найме, собранные за неделю. Отмечайте статусы и ведите заметки в кабинете.')+'</p>'
   +'<table style="width:100%;border-collapse:collapse">'+rows+'</table>'
-  +'<p style="margin:22px 0"><a href="'+escapeHtml(boardUrl)+'" style="display:inline-block;background:#c23600;color:#f6f5f1;padding:12px 20px;border-radius:6px;text-decoration:none;font-size:14px">'+t('Открыть доску')+'</a></p>'
+  +'<p style="margin:22px 0"><a href="'+escapeHtml(boardUrl)+'" style="display:inline-block;background:#1d4ed8;color:#ffffff;padding:11px 20px;border-radius:2px;text-decoration:none;font-weight:bold;font-size:13px">'+t('Открыть доску')+'</a></p>'
   +'</div>'
-  +'<p style="margin:16px 0 0;padding-top:16px;border-top:1px solid #e6e5e0;font-size:11px;color:#76766e">'+t('Вы получаете это письмо, потому что оформили подписку Offlist. Отменить автопродление можно в кабинете.')+'</p>'
+  +'<p style="margin:0;padding:14px 24px;border-top:1px solid #e4e8ef;background:#f8fafc;font-size:11px;color:#5c626b">'+t('Вы получаете это письмо, потому что оформили подписку Offlist. Отменить автопродление можно в кабинете.')+'</p>'
   +'</div></div>';
 }
 export async function sendDigestEmail(to:string,posts:BoardItem[],locale:Locale,opts:DigestOptions){

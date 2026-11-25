@@ -10,7 +10,7 @@ import {serverCopy} from '../lib/server-copy.ts';
 
 test('all interface copy has English, German and French translations',()=>{
  const rows=[...uiCopy,...serverCopy],dictionary=new Map(rows.map(r=>[r[0],r]));
- for(const file of ['app/radar.tsx','components/author-contact.tsx','components/design-switch.tsx','components/market-guide.tsx']){
+ for(const file of ['app/radar.tsx','components/author-contact.tsx','components/market-guide.tsx']){
   const tree=ts.createSourceFile(file,readFileSync(new URL('../'+file,import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
   const visit=node=>{if(ts.isCallExpression(node)&&node.expression.getText(tree)==='t'&&ts.isStringLiteral(node.arguments[0])){
    const key=node.arguments[0].text,row=dictionary.get(key);assert.ok(row,'Missing copy: '+key);

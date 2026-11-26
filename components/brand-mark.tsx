@@ -1,4 +1,4 @@
 export function BrandScope({tone='ink',className=''}:{tone?:'ink'|'paper';className?:string}){
- const disc=tone==='ink'?'var(--scope-disc,#1d4ed8)':'var(--scope-sweep,#ffffff)',sweep=tone==='ink'?'var(--scope-sweep,#ffffff)':'var(--scope-disc,#1d4ed8)';
- return <svg className={className} viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill={disc}/><path className="scope-sweep" d="M20 20 20 3A17 17 0 0 1 34.72 11.5Z" fill={sweep} opacity=".95"/><circle cx="20" cy="20" r="12.5" fill="none" stroke={sweep} strokeOpacity=".3" strokeWidth="1.5"/><circle className="scope-blip" cx="30.94" cy="16.45" r="2.8" fill="var(--signal,#1d4ed8)"/></svg>;
+ const disc=tone==='ink'?'var(--scope-disc,#111315)':'var(--scope-sweep,#ffffff)',sweep=tone==='ink'?'var(--scope-sweep,#ffffff)':'var(--scope-disc,#111315)';
+ return <svg className={className} viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="20" fill={disc}/><path className="scope-sweep" d="M20 20 20 3A17 17 0 0 1 34.72 11.5Z" fill={sweep} opacity=".95"/><circle cx="20" cy="20" r="12.5" fill="none" stroke={sweep} strokeOpacity=".3" strokeWidth="1.5"/><circle className="scope-blip" cx="30.94" cy="16.45" r="3" fill="var(--scope-blip,#10b981)"/></svg>;
 }

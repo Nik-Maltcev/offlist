@@ -4,9 +4,9 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const icon=(content,css='')=>`<svg class="${css}" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`;
 const arrow=icon('<path d="M5 12h14m-6-6 6 6-6 6"/>');
 const back=icon('<path d="M19 12H5m6-6-6 6 6 6"/>');
-const scope=(disc,sweep)=>`<svg class="brand-scope" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${disc}"/><path class="scope-sweep" d="M20 20 20 3A17 17 0 0 1 34.72 11.5Z" fill="${sweep}" opacity=".95"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="${sweep}" stroke-opacity=".3" stroke-width="1.5"/><circle class="scope-blip" cx="30.94" cy="16.45" r="2.8" fill="#1d4ed8"/></svg>`;
-const scopeInk=scope('#1d4ed8','#ffffff');
-const scopePaper=scope('#ffffff','#1d4ed8');
+const scope=(disc,sweep)=>`<svg class="brand-scope" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${disc}"/><path class="scope-sweep" d="M20 20 20 3A17 17 0 0 1 34.72 11.5Z" fill="${sweep}" opacity=".95"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="${sweep}" stroke-opacity=".3" stroke-width="1.5"/><circle class="scope-blip" cx="30.94" cy="16.45" r="3" fill="#10b981"/></svg>`;
+const scopeInk=scope('#111315','#ffffff');
+const scopePaper=scope('#ffffff','#111315');
 const mailPaths='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
 const mail=icon(mailPaths);
 const checkPaths='<path d="m9 12 2 2 4-4M12 3l8 4v5c0 5-8 9-8 9s-8-4-8-9V7z"/>';

@@ -235,8 +235,9 @@ html{scrollbar-color:#cfcec8 #ecebe5;scrollbar-width:thin}
  --r-l:3px;
  --r-pill:2px;
  --shadow-1:none;
- --scope-disc:#1d4ed8;
+ --scope-disc:#111315;
  --scope-sweep:#ffffff;
+ --scope-blip:#10b981;
  --font-display:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;
  --font-body:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;
  color-scheme:light;
@@ -264,7 +265,6 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 
 /* Topbar & Navigation */
 .eyebrow{display:none}
-.brand-scope .scope-sweep,.brand-scope .scope-blip{animation:none}
 .topbar{
  min-height:60px;
  padding:10px clamp(20px,3vw,44px);
@@ -272,7 +272,7 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
  border-bottom:1px solid #c6ccd6;
 }
 .topbar .brand{font-size:36px;letter-spacing:-1px;line-height:1;color:#111315;font-weight:700}
-.brand>span:last-child{color:#1d4ed8;font-weight:600}
+.brand>span:last-child{color:#475569;font-weight:400}
 .audience-switch{background:#eef1f5;border:1px solid #c6ccd6;border-radius:2px;padding:2px}
 .audience-side{border-radius:1px;font-size:12px;font-weight:500;padding:5px 12px;color:#5c626b}
 .audience-side.active{background:#111315;color:#ffffff;box-shadow:none}

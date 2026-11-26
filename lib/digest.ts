@@ -32,7 +32,7 @@ export function digestHtml(posts:BoardItem[],locale:Locale,origin:string){
  }).join('');
  return '<div style="background:#eef1f5;padding:24px;font-family:Arial,Helvetica,sans-serif">'
   +'<div style="max-width:600px;margin:0 auto;border:1px solid #c6ccd6;background:#ffffff">'
-  +'<div style="border-bottom:1px solid #c6ccd6;padding:18px 24px"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:22px;letter-spacing:-0.6px;color:#111315">off<span style="color:#1d4ed8">list</span></span></div>'
+  +'<div style="border-bottom:1px solid #c6ccd6;padding:18px 24px"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:22px;letter-spacing:-0.6px;color:#111315">off<span style="color:#475569;font-weight:normal">list</span></span></div>'
   +'<div style="background:#ffffff;padding:24px">'
   +'<h2 style="margin:0 0 12px;font-size:18px;font-weight:bold;color:#111315">'+t('Новые вакансии на вашем радаре')+'</h2>'
   +'<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#344054">'+t('Свежие посты о найме, собранные за неделю. Отмечайте статусы и ведите заметки в кабинете.')+'</p>'

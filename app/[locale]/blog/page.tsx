@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
-import {BrandScope} from '../../../components/brand-scope';
+import {BrandScope} from '../../../components/brand-mark';
 import {LanguageSwitch} from '../../../components/language-switch';
 import {AccountMenu} from '../../../components/account-menu';
 import {BlogIndexList} from '../../../components/blog-index-client';

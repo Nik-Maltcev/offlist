@@ -619,14 +619,6 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,faq,ctaHref,ctaLabel:`Search “${roleTitle}” in Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
 }
 
-const cache=new Map<SiteLocale,GuideEntry[]>();
-const slugIndex=new Map<string,GuideEntry>();
-
-function ensureLocale(locale:SiteLocale):GuideEntry[]{
- const existing=cache.get(locale);
- if(existing)return existing;
- const list:GuideEntry[]=[];
- for(const role of guideRoles){
 function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
  const {locale,mode,roleTitle,role}=base;
  const slug=guideSlug(role.id,mode,locale,city.id);

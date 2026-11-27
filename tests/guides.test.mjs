@@ -4,12 +4,12 @@ import {localeInfo,publicLocales} from '../lib/locales.ts';
 import {guideRoles} from '../lib/guide-roles.ts';
 import {guideAllEntries,guideAlternates,guideBySlug,guideLocalePaths,guideModes,guidesForLocale,guidesUiCopy} from '../lib/guides.ts';
 
-test('guides catalog generates 50 roles x 3 modes per public locale with unique URL-safe slugs',()=>{
- assert.equal(guideRoles.length,50,'expected 50 curated roles');
- assert.equal(guideAllEntries().length,50*3*publicLocales.length,'expected 600 total guide pages');
+test('guides catalog generates 150 roles x 3 modes per public locale with unique URL-safe slugs',()=>{
+ assert.equal(guideRoles.length,150,'expected 150 curated roles');
+ assert.equal(guideAllEntries().length,150*3*publicLocales.length,'expected 1800 total guide pages');
  for(const locale of publicLocales){
   const list=guidesForLocale(locale);
-  assert.equal(list.length,150,`expected 150 guides for ${locale}`);
+  assert.equal(list.length,450,`expected 450 guides for ${locale}`);
   const seen=new Set();
   for(const entry of list){
    assert.equal(entry.locale,locale);

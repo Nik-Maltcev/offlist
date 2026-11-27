@@ -72,7 +72,7 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
  'en-ca':{
   navLabel:'Guides',
   indexTitle:'Role Guides — Remote Jobs, Freelance Briefs & Candidate Sourcing | Offlist',
-  indexDescription:'Browse 150+ role-specific playbooks for Canada and North America: real search queries, title synonyms, and hiring signals on LinkedIn, Reddit, and Threads.',
+  indexDescription:'Browse 450+ role-specific playbooks for Canada and North America: real search queries, title synonyms, and hiring signals on LinkedIn, Reddit, and Threads.',
   indexEyebrow:'Role Playbooks · Offlist Guides',
   indexHeading:'Role-by-role search playbooks for LinkedIn, Reddit & Threads',
   indexIntro:'Pick your profession and mode to get exact title synonyms, ready-to-use post search queries, signal checklists, and a 1-click Offlist search.',
@@ -106,7 +106,7 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
  de:{
   navLabel:'Guides',
   indexTitle:'Berufs-Guides — Remote-Jobs, Freelance-Projekte & Direkt-Sourcing | Offlist',
-  indexDescription:'150+ praxisnahe Berufs-Guides für Deutschland & DACH: echte Suchanfragen, Titel-Synonyme und Einstellungssignale auf LinkedIn, Reddit und Threads.',
+  indexDescription:'450+ praxisnahe Berufs-Guides für Deutschland & DACH: echte Suchanfragen, Titel-Synonyme und Einstellungssignale auf LinkedIn, Reddit und Threads.',
   indexEyebrow:'Berufs-Playbooks · Offlist Guides',
   indexHeading:'Such-Playbooks nach Beruf für LinkedIn, Reddit & Threads',
   indexIntro:'Wählen Sie Beruf und Modus für passende Titel-Varianten, fertige Beitragssuchen, Signal-Checklisten und den 1-Klick-Start in Offlist.',
@@ -140,7 +140,7 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
  fr:{
   navLabel:'Guides',
   indexTitle:'Guides métiers — Emploi à distance, missions freelance & sourcing RH | Offlist',
-  indexDescription:'Plus de 150 guides par métier pour la France : requêtes de recherche prêtes à l’emploi, synonymes d’intitulés et signaux sur LinkedIn, Reddit et Threads.',
+  indexDescription:'Plus de 450 guides par métier pour la France : requêtes de recherche prêtes à l’emploi, synonymes d’intitulés et signaux sur LinkedIn, Reddit et Threads.',
   indexEyebrow:'Playbooks métiers · Guides Offlist',
   indexHeading:'Guides de recherche par métier sur LinkedIn, Reddit et Threads',
   indexIntro:'Choisissez votre métier et votre mode pour obtenir les intitulés équivalents, des requêtes prêtes à l’emploi et lancer la recherche Offlist en un clic.',
@@ -174,7 +174,7 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
  'pt-br':{
   navLabel:'Guias',
   indexTitle:'Guias por Profissão — Vagas Remotas, Projetos Freelance e Busca RH | Offlist',
-  indexDescription:'Mais de 150 guias práticos por profissão para o Brasil: sinônimos de cargos, consultas prontas e sinais reais no LinkedIn, Reddit e Threads.',
+  indexDescription:'Mais de 450 guias práticos por profissão para o Brasil: sinônimos de cargos, consultas prontas e sinais reais no LinkedIn, Reddit e Threads.',
   indexEyebrow:'Playbooks por Cargo · Guias Offlist',
   indexHeading:'Guias de busca por profissão no LinkedIn, Reddit e Threads',
   indexIntro:'Escolha sua profissão e modo para ver sinônimos reais de cargo, consultas prontas de posts, checklists e abrir a busca no Offlist em 1 clique.',
@@ -238,7 +238,7 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
  const aliases=automaticAliases(role.roleKey,lang).slice(0,10);
  const linkedinQ=queries({role:roleTitle,aliases:aliases.slice(0,2).join(','),mode},lang);
  const secondaryQ=mode==='hr'
-  ?threadsQueries({role:roleTitle,aliases:'',language:lang,mode:'hr'},aliases.slice(0,2))
+  ?threadsQueries({role:roleTitle,aliases:'',location:'',days:7,remote:false,language:lang,mode:'hr'},aliases.slice(0,2))
   :redditQueries({role:roleTitle,aliases:'',language:lang,mode},aliases.slice(0,2));
  const sampleQueries=[...new Set([...linkedinQ,...secondaryQ])].slice(0,8);
  const skillsList=role.skills.slice(0,5).join(', ');

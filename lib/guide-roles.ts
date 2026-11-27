@@ -1,4 +1,5 @@
 import type {SiteLocale} from './locales.ts';
+import {extendedGuideRoles} from './guide-roles-extended.ts';
 
 export type GuideCategory = 'engineering' | 'data' | 'design-product' | 'marketing-content' | 'sales-customer' | 'ops-hr-finance';
 
@@ -11,7 +12,7 @@ export type GuideRoleSpec = {
  deliverables: string[];
 };
 
-export const guideRoles: readonly GuideRoleSpec[] = [
+export const baseGuideRoles: readonly GuideRoleSpec[] = [
  // Engineering & Tech (19)
  {
   id: 'software-developer',
@@ -424,3 +425,5 @@ export const guideRoles: readonly GuideRoleSpec[] = [
   deliverables: ['brand refreshes', 'marketing websites', 'social templates', 'campaign visuals'],
  },
 ];
+
+export const guideRoles: readonly GuideRoleSpec[] = [...baseGuideRoles, ...extendedGuideRoles];

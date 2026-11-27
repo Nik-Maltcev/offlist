@@ -1185,6 +1185,20 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 .guide-signal-card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#334155}
 .guide-signal-card li+li{margin-top:6px}
 .guide-checklist{margin-bottom:0}
+.guide-cities-block{margin-top:26px;margin-bottom:0}
+.guide-city-links{display:flex;flex-wrap:wrap;gap:8px}
+.guide-city-links a{
+ padding:7px 12px;
+ background:#f8fafc;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ font-size:12.5px;
+ font-weight:500;
+ color:#334155;
+ transition:border-color .12s,background .12s,color .12s;
+}
+.guide-city-links a:hover{border-color:#111315;color:#111315;background:#ffffff}
+.guide-city-links a.active{background:#eff6ff;border-color:#1d4ed8;color:#1d4ed8;font-weight:600}
 
 @media(max-width:850px){
  .guide-meta-grid,.guide-query-grid,.guide-two-col{grid-template-columns:1fr}

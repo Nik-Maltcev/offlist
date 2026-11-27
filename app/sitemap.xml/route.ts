@@ -1,6 +1,6 @@
 import {alternateLanguages,publicLocales,siteOrigin} from '../../lib/locales';
 import {blogAllArticles,blogArticleAlternates,blogArticlePath} from '../../lib/blog';
-import {guideAllEntries,guideAlternates,guidePath} from '../../lib/guides';
+import {guideAllEntries,guideAlternatesForEntry,guidePath} from '../../lib/guides';
 
 function xmlLinks(map:Record<string,string>){
  return Object.entries(map).map(([lang,url])=>`<xhtml:link rel="alternate" hreflang="${lang}" href="${url}"/>`).join('');
@@ -16,7 +16,7 @@ export function GET(){
   return `<url><loc>${siteOrigin}${blogArticlePath(article.locale,article.slug)}</loc><lastmod>${article.updatedAt}</lastmod>${links}</url>`;
  });
  const guideUrls=guideAllEntries().map(guide=>{
-  const links=xmlLinks(guideAlternates(guide.role.id,guide.mode));
+  const links=xmlLinks(guideAlternatesForEntry(guide));
   return `<url><loc>${siteOrigin}${guidePath(guide.locale,guide.slug)}</loc><lastmod>${guide.updatedAt}</lastmod>${links}</url>`;
  });
  const urls=[...sectionUrls,...articleUrls,...guideUrls].join('');

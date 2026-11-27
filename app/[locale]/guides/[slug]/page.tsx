@@ -5,7 +5,7 @@ import {BrandScope} from '../../../../components/brand-mark';
 import {LanguageSwitch} from '../../../../components/language-switch';
 import {AccountMenu} from '../../../../components/account-menu';
 import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
-import {guideAlternates,guideBySlug,guideLocalePaths,guidePath,guidesUiCopy,otherModeGuidesFor,relatedBlogArticlesFor,relatedGuidesFor} from '../../../../lib/guides';
+import {cityGuidesForRole,guideAlternatesForEntry,guideBySlug,guideLocalePaths,guidePath,guideSlug,guidesUiCopy,otherModeGuidesFor,relatedBlogArticlesFor,relatedGuidesFor} from '../../../../lib/guides';
 
 type Props={params:Promise<{locale:string;slug:string}>};
 
@@ -18,7 +18,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  return {
   title:entry.title,
   description:entry.description,
-  alternates:{canonical:url,languages:guideAlternates(entry.role.id,entry.mode)},
+  alternates:{canonical:url,languages:guideAlternatesForEntry(entry)},
   openGraph:{title:entry.title,description:entry.description,url,type:'article',modifiedTime:entry.updatedAt,locale:localeInfo[locale].lang.replace('-','_')},
  };
 }
@@ -31,11 +31,13 @@ export default async function GuideDetailPage({params}:Props){
 
  const ui=guidesUiCopy[locale];
  const otherModes=otherModeGuidesFor(entry);
+ const cityGuides=cityGuidesForRole(locale,entry.role.id,entry.mode);
+ const nationalPath=guidePath(locale,guideSlug(entry.role.id,entry.mode,locale));
  const relatedRoles=relatedGuidesFor(entry,6);
  const relatedBlog=relatedBlogArticlesFor(entry);
  const pageUrl=siteOrigin+guidePath(locale,entry.slug);
  const guidesUrl=siteOrigin+'/'+locale+'/guides';
- const localePaths=guideLocalePaths(entry.role.id,entry.mode);
+ const localePaths=entry.city?undefined:guideLocalePaths(entry.role.id,entry.mode);
 
  const webPageSchema={
   '@context':'https://schema.org',
@@ -80,7 +82,7 @@ export default async function GuideDetailPage({params}:Props){
      <a href={'/'+locale+'/guides'} aria-current="page">{ui.guidesLabel}</a>
     </nav>
     <div className="topbar-tools">
-     <LanguageSwitch locale={locale} paths={localePaths}/>
+     <LanguageSwitch locale={locale} section="/guides" paths={localePaths}/>
      <AccountMenu locale={locale}/>
     </div>
    </header>
@@ -155,6 +157,14 @@ export default async function GuideDetailPage({params}:Props){
       <h2>{ui.checklistHeading}</h2>
       <ul>{entry.checklist.map(step=><li key={step}>{step}</li>)}</ul>
      </section>
+
+     {cityGuides.length>0&&<section className="guide-block guide-cities-block">
+      <h2>{ui.cityHubsHeading}</h2>
+      <div className="guide-city-links">
+       <a href={nationalPath} className={!entry.city?'active':undefined}>{ui.nationalGuideLabel}</a>
+       {cityGuides.map(cg=><a key={cg.slug} href={guidePath(locale,cg.slug)} className={entry.city?.id===cg.city?.id?'active':undefined}>{cg.city?.name}</a>)}
+      </div>
+     </section>}
 
      <section className="blog-cta">
       <div>

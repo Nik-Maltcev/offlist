@@ -1026,3 +1026,166 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
  .blog-article{padding:20px 16px}
  .blog-article-head h1{font-size:23px}
 }
+
+/* --- PROGRAMMATIC ROLE GUIDES --- */
+.guides-controls{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.guides-search{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ background:#ffffff;
+ border:1px solid #b8c0cc;
+ border-radius:2px;
+ padding:0 14px;
+ color:#5c626b;
+}
+.guides-search:focus-within{border-color:#1d4ed8;box-shadow:0 0 0 2px rgba(29,78,216,.12)}
+.guides-search input{
+ flex:1;
+ min-width:0;
+ border:0;
+ outline:0;
+ padding:11px 0;
+ font-size:14px;
+ color:#111315;
+ background:transparent;
+}
+.guides-cats{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.guides-cat{
+ padding:6px 11px;
+ border:1px solid #d0d5dd;
+ border-radius:2px;
+ background:#f8fafc;
+ color:#475569;
+ font-size:12px;
+ font-weight:500;
+ transition:border-color .12s,background .12s,color .12s;
+}
+.guides-cat:hover{border-color:#111315;color:#111315;background:#ffffff}
+.guides-cat.active{border-color:#1d4ed8;background:#eff6ff;color:#1d4ed8;font-weight:600}
+.guides-empty{
+ padding:24px;
+ background:#ffffff;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ color:#475569;
+ font-size:13.5px;
+}
+.guide-card p{margin-bottom:12px}
+.guide-skill-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.guide-skill-pills span{
+ font-family:var(--font-mono);
+ font-size:11px;
+ color:#334155;
+ background:#f1f5f9;
+ border:1px solid #e2e8f0;
+ border-radius:2px;
+ padding:3px 7px;
+}
+
+.guide-hero-actions{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ flex-wrap:wrap;
+ margin-bottom:24px;
+}
+.guide-launch-btn{
+ background:#1d4ed8!important;
+ color:#ffffff!important;
+ border-radius:2px!important;
+ gap:9px!important;
+}
+.guide-launch-btn:hover{background:#1e40af!important}
+.guide-hero-actions .secondary{
+ border-radius:2px;
+ border-color:#c6ccd6;
+ font-size:12.5px;
+ font-weight:600;
+ color:#334155;
+}
+.guide-hero-actions .secondary:hover{border-color:#111315;color:#111315;background:#f8fafc}
+
+.guide-meta-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:14px;
+ margin-bottom:26px;
+}
+.guide-box{
+ background:#f8fafc;
+ border:1px solid #d0d5dd;
+ border-radius:2px;
+ padding:16px 18px;
+}
+.guide-box h2{
+ font-family:var(--font-mono);
+ font-size:11.5px;
+ font-weight:600;
+ text-transform:uppercase;
+ letter-spacing:.5px;
+ color:#475569;
+ margin:0 0 10px;
+}
+.guide-box .guide-skill-pills{margin-bottom:0}
+
+.guide-block{margin-bottom:26px}
+.guide-block h2{font-size:20px;color:#111315;margin:0 0 8px;letter-spacing:-.3px}
+.guide-block p{font-size:13.5px;line-height:1.65;color:#475569;margin:0 0 12px}
+
+.guide-alias-list{display:flex;flex-wrap:wrap;gap:8px}
+.guide-alias-list span{
+ padding:6px 11px;
+ background:#ffffff;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ font-size:12.5px;
+ color:#334155;
+}
+.guide-alias-primary{
+ background:#eff6ff!important;
+ border-color:#93c5fd!important;
+ color:#1d4ed8!important;
+ font-weight:600;
+}
+
+.guide-query-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;
+}
+.guide-query-grid code{
+ display:block;
+ padding:10px 12px;
+ background:#f8fafc;
+ border:1px solid #d0d5dd;
+ border-radius:2px;
+ font-family:var(--font-mono);
+ font-size:12px;
+ line-height:1.5;
+ color:#111315;
+ overflow-wrap:anywhere;
+}
+
+.guide-two-col{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:16px;
+ margin-bottom:24px;
+}
+.guide-signal-card{
+ padding:18px 20px;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ background:#ffffff;
+}
+.guide-signal-card.is-good{border-top:3px solid #1d4ed8}
+.guide-signal-card.is-warn{border-top:3px solid #b45309}
+.guide-signal-card h2{font-size:16px;color:#111315;margin:0 0 10px}
+.guide-signal-card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#334155}
+.guide-signal-card li+li{margin-top:6px}
+.guide-checklist{margin-bottom:0}
+
+@media(max-width:850px){
+ .guide-meta-grid,.guide-query-grid,.guide-two-col{grid-template-columns:1fr}
+}

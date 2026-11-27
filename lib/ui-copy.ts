@@ -153,6 +153,7 @@ export const uiCopy:readonly (readonly [string,string,string,string,string])[]=[
 ['Сохранённые посты живут на вашей доске и доступны с любого устройства после входа.','Saved posts live on your board and are available on any device once you sign in.','Gespeicherte Beiträge liegen auf Ihrem Board und sind nach der Anmeldung auf jedem Gerät verfügbar.','Les posts enregistrés vivent sur votre tableau et sont accessibles sur tout appareil après connexion.','Os posts salvos ficam no seu painel e disponíveis em qualquer dispositivo após o login.'],
 ['Возможности начинаются с разговора.','Opportunities start with a conversation.','Chancen beginnen mit einem Gespräch.','Les opportunités commencent par un échange.','As oportunidades começam com uma conversa.'],
 ['Блог','Blog','Blog','Blog','Blog'],
+['Гайды','Guides','Guides','Guides','Guias'],
 ['Закрыть','Close','Schließen','Fermer','Fechar'],
 ['Импорт ответа Search Posts','Import Search Posts results','Search-Posts-Ergebnisse importieren','Importer une réponse Search Posts','Importar resultados do Search Posts'],
 ['Вставьте JSON из Apify / RapidAPI или выберите файл. API-ключ не нужен. Максимум 2 МБ.','Paste JSON from Apify / RapidAPI or choose a file. No API key needed. Maximum 2 MB.','Fügen Sie JSON aus Apify / RapidAPI ein oder wählen Sie eine Datei. Kein API-Schlüssel nötig. Maximal 2 MB.','Collez un JSON d’Apify / RapidAPI ou choisissez un fichier. Aucune clé API nécessaire. Maximum 2 Mo.','Cole o JSON do Apify / RapidAPI ou escolha um arquivo. Nenhuma chave de API é necessária. Máximo de 2 MB.'],

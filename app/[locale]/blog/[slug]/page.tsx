@@ -85,6 +85,7 @@ export default async function BlogArticlePage({params}:Props){
      <a href={'/'+locale+'/freelance'}>{ui.modeLabels.freelance}</a>
      <a href={'/'+locale+'/for-hr'}>{ui.modeLabels.hr}</a>
      <a href={'/'+locale+'/blog'} aria-current="page">{ui.blogLabel}</a>
+     <a href={'/'+locale+'/guides'}>{locale==='pt-br'?'Guias':'Guides'}</a>
     </nav>
     <div className="topbar-tools">
      <LanguageSwitch locale={locale} paths={localePaths}/>

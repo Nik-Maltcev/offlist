@@ -1,0 +1,229 @@
+import type {Metadata} from 'next';
+import {notFound} from 'next/navigation';
+import {ArrowLeft,ArrowRight,Search} from 'lucide-react';
+import {BrandScope} from '../../../../components/brand-mark';
+import {LanguageSwitch} from '../../../../components/language-switch';
+import {AccountMenu} from '../../../../components/account-menu';
+import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
+import {guideAlternates,guideBySlug,guideLocalePaths,guidePath,guidesUiCopy,otherModeGuidesFor,relatedBlogArticlesFor,relatedGuidesFor} from '../../../../lib/guides';
+
+type Props={params:Promise<{locale:string;slug:string}>};
+
+export async function generateMetadata({params}:Props):Promise<Metadata>{
+ const {locale,slug}=await params;
+ if(!isSiteLocale(locale))notFound();
+ const entry=guideBySlug(locale,slug);
+ if(!entry)notFound();
+ const url=siteOrigin+guidePath(locale,entry.slug);
+ return {
+  title:entry.title,
+  description:entry.description,
+  alternates:{canonical:url,languages:guideAlternates(entry.role.id,entry.mode)},
+  openGraph:{title:entry.title,description:entry.description,url,type:'article',modifiedTime:entry.updatedAt,locale:localeInfo[locale].lang.replace('-','_')},
+ };
+}
+
+export default async function GuideDetailPage({params}:Props){
+ const {locale,slug}=await params;
+ if(!isSiteLocale(locale))notFound();
+ const entry=guideBySlug(locale,slug);
+ if(!entry)notFound();
+
+ const ui=guidesUiCopy[locale];
+ const otherModes=otherModeGuidesFor(entry);
+ const relatedRoles=relatedGuidesFor(entry,6);
+ const relatedBlog=relatedBlogArticlesFor(entry);
+ const pageUrl=siteOrigin+guidePath(locale,entry.slug);
+ const guidesUrl=siteOrigin+'/'+locale+'/guides';
+ const localePaths=guideLocalePaths(entry.role.id,entry.mode);
+
+ const webPageSchema={
+  '@context':'https://schema.org',
+  '@type':'WebPage',
+  name:entry.h1,
+  description:entry.description,
+  url:pageUrl,
+  dateModified:entry.updatedAt,
+  inLanguage:localeInfo[locale].lang,
+  isPartOf:{'@type':'WebSite',name:'Offlist',url:siteOrigin},
+  publisher:{'@id':siteOrigin+'/#organization'},
+ };
+ const breadcrumbSchema={
+  '@context':'https://schema.org',
+  '@type':'BreadcrumbList',
+  itemListElement:[
+   {'@type':'ListItem',position:1,name:ui.homeLabel,item:siteOrigin+'/'+locale},
+   {'@type':'ListItem',position:2,name:ui.guidesLabel,item:guidesUrl},
+   {'@type':'ListItem',position:3,name:entry.roleTitle,item:pageUrl},
+  ],
+ };
+ const faqSchema={
+  '@context':'https://schema.org',
+  '@type':'FAQPage',
+  inLanguage:localeInfo[locale].lang,
+  mainEntity:entry.faq.map(item=>({
+   '@type':'Question',
+   name:item.question,
+   acceptedAnswer:{'@type':'Answer',text:item.answer},
+  })),
+ };
+
+ return <div className="app-shell">
+  <div className="main">
+   <header className="topbar">
+    <a className="brand" href={'/'+locale}><BrandScope className="brand-scope"/>ff<span>list</span></a>
+    <nav className="blog-top-nav" aria-label="Offlist">
+     <a href={'/'+locale}>{ui.modeLabels.jobs}</a>
+     <a href={'/'+locale+'/freelance'}>{ui.modeLabels.freelance}</a>
+     <a href={'/'+locale+'/for-hr'}>{ui.modeLabels.hr}</a>
+     <a href={'/'+locale+'/blog'}>{ui.blogLabel}</a>
+     <a href={'/'+locale+'/guides'} aria-current="page">{ui.guidesLabel}</a>
+    </nav>
+    <div className="topbar-tools">
+     <LanguageSwitch locale={locale} paths={localePaths}/>
+     <AccountMenu locale={locale}/>
+    </div>
+   </header>
+   <main className="blog-main">
+    <nav className="blog-breadcrumbs" aria-label="Breadcrumb">
+     <a href={'/'+locale}>{ui.homeLabel}</a>
+     <span aria-hidden="true">/</span>
+     <a href={'/'+locale+'/guides'}>{ui.guidesLabel}</a>
+     <span aria-hidden="true">/</span>
+     <span aria-current="page">{entry.roleTitle}</span>
+    </nav>
+
+    <article className="blog-article">
+     <header className="blog-article-head">
+      <div className="blog-card-meta">
+       <span className={'blog-mode-badge mode-'+entry.mode}>{ui.modeLabels[entry.mode]}</span>
+       <span className="blog-read-time">{ui.categoryLabels[entry.role.category]}</span>
+       <span className="blog-read-time">{ui.updatedLabel} <time dateTime={entry.updatedAt}>{entry.updatedAt}</time></span>
+      </div>
+      <h1>{entry.h1}</h1>
+      <p className="blog-lead">{entry.intro}</p>
+      <div className="guide-hero-actions">
+       <a className="primary guide-launch-btn" href={entry.ctaHref}><Search size={15}/>{entry.ctaLabel}<ArrowRight size={15}/></a>
+       {otherModes.map(alt=><a key={alt.slug} className="secondary" href={guidePath(locale,alt.slug)}>{ui.modeLabels[alt.mode]}: {alt.roleTitle}</a>)}
+      </div>
+     </header>
+
+     <div className="guide-meta-grid">
+      <section className="guide-box">
+       <h2>{ui.skillsHeading}</h2>
+       <div className="guide-skill-pills">
+        {entry.role.skills.map(skill=><span key={skill}>{skill}</span>)}
+       </div>
+      </section>
+      <section className="guide-box">
+       <h2>{ui.deliverablesHeading}</h2>
+       <div className="guide-skill-pills">
+        {entry.role.deliverables.map(item=><span key={item}>{item}</span>)}
+       </div>
+      </section>
+     </div>
+
+     {entry.aliases.length>0&&<section className="guide-block">
+      <h2>{ui.aliasesHeading}</h2>
+      <p>{ui.aliasesSub}</p>
+      <div className="guide-alias-list">
+       <span className="guide-alias-primary">{entry.roleTitle}</span>
+       {entry.aliases.map(alias=><span key={alias}>{alias}</span>)}
+      </div>
+     </section>}
+
+     <section className="guide-block">
+      <h2>{ui.queriesHeading}</h2>
+      <p>{ui.queriesSub}</p>
+      <div className="guide-query-grid">
+       {entry.sampleQueries.map(q=><code key={q}>{q}</code>)}
+      </div>
+     </section>
+
+     <div className="guide-two-col">
+      <section className="guide-signal-card is-good">
+       <h2>{ui.signalsHeading}</h2>
+       <ul>{entry.signals.map(item=><li key={item}>{item}</li>)}</ul>
+      </section>
+      <section className="guide-signal-card is-warn">
+       <h2>{ui.redFlagsHeading}</h2>
+       <ul>{entry.redFlags.map(item=><li key={item}>{item}</li>)}</ul>
+      </section>
+     </div>
+
+     <section className="blog-takeaways guide-checklist">
+      <h2>{ui.checklistHeading}</h2>
+      <ul>{entry.checklist.map(step=><li key={step}>{step}</li>)}</ul>
+     </section>
+
+     <section className="blog-cta">
+      <div>
+       <h2>{entry.ctaLabel}</h2>
+       <p>{entry.description}</p>
+      </div>
+      <a className="primary" href={entry.ctaHref}>{entry.ctaLabel}<ArrowRight size={16}/></a>
+     </section>
+
+     <section className="blog-faq" aria-labelledby="guide-faq-title">
+      <h2 id="guide-faq-title">{ui.faqHeading}</h2>
+      <div className="guide-faq">
+       {entry.faq.map(item=><details key={item.question}>
+        <summary>{item.question}</summary>
+        <p>{item.answer}</p>
+       </details>)}
+      </div>
+     </section>
+    </article>
+
+    <section className="blog-related">
+     <div className="blog-related-head">
+      <h2>{ui.relatedRolesHeading}</h2>
+      <a className="blog-back-link" href={'/'+locale+'/guides'}><ArrowLeft size={14}/>{ui.backToGuides}</a>
+     </div>
+     <div className="blog-grid blog-grid-3">
+      {relatedRoles.map(item=><article key={item.slug} className="blog-card">
+       <div className="blog-card-meta">
+        <span className={'blog-mode-badge mode-'+item.mode}>{ui.modeLabels[item.mode]}</span>
+       </div>
+       <h3><a href={guidePath(locale,item.slug)}>{item.roleTitle}</a></h3>
+       <p>{item.description}</p>
+       <div className="blog-card-foot">
+        <a className="blog-card-link" href={guidePath(locale,item.slug)}>{ui.openGuide}<ArrowRight size={14}/></a>
+       </div>
+      </article>)}
+     </div>
+    </section>
+
+    {relatedBlog.length>0&&<section className="blog-related">
+     <div className="blog-related-head">
+      <h2>{ui.relatedBlogHeading}</h2>
+      <a className="blog-back-link" href={'/'+locale+'/blog'}>{ui.blogLabel}<ArrowRight size={14}/></a>
+     </div>
+     <div className="blog-grid blog-grid-3">
+      {relatedBlog.map(article=><article key={article.slug} className="blog-card">
+       <div className="blog-card-meta">
+        <span className={'blog-mode-badge mode-'+article.mode}>{ui.modeLabels[article.mode]}</span>
+       </div>
+       <h3><a href={`/${locale}/blog/${article.slug}`}>{article.h1}</a></h3>
+       <p>{article.description}</p>
+      </article>)}
+     </div>
+    </section>}
+
+    <footer>
+     <div>offlist <span>{ui.footerTagline}</span></div>
+     <nav className="footer-links" aria-label="Footer">
+      <a href={'/'+locale}>{ui.modeLabels.jobs}</a>
+      <a href={'/'+locale+'/freelance'}>{ui.modeLabels.freelance}</a>
+      <a href={'/'+locale+'/for-hr'}>{ui.modeLabels.hr}</a>
+      <a href={'/'+locale+'/blog'}>{ui.blogLabel}</a>
+      <a href={'/'+locale+'/guides'}>{ui.guidesLabel}</a>
+     </nav>
+    </footer>
+   </main>
+  </div>
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(webPageSchema)}}/>
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumbSchema)}}/>
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(faqSchema)}}/>
+ </div>;
+}

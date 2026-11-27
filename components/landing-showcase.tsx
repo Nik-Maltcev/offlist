@@ -18,7 +18,7 @@ type Props={
 
 export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan,busy,checkoutBusy}:Props){
  const t=(v:string)=>translate(locale,v);
- const samples=demoPosts(Date.now(),locale,mode==='freelance'?'freelance':'jobs').slice(0,3);
+ const samples=demoPosts(Date.now(),locale,mode).slice(0,3);
  const forHr=mode==='hr',freelance=mode==='freelance';
 
  return <div className="landing-showcase">
@@ -27,15 +27,19 @@ export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan
     <div className="landing-section-head">
      <div>
       <h2>{forHr?t('Примеры постов кандидатов в ленте'):freelance?t('Примеры проектных задач в постах'):t('Как выглядят сигналы найма до публикации вакансии')}</h2>
-      <p>{t('Живые посты руководителей, основателей и рекрутеров в LinkedIn, Reddit и Threads.')}</p>
+      <p>{forHr?t('Живые посты специалистов, открытых к работе и проектам в LinkedIn и Threads.'):t('Живые посты руководителей, основателей и рекрутеров в LinkedIn, Reddit и Threads.')}</p>
      </div>
      {!forHr&&<button type="button" className="secondary" disabled={busy} onClick={onRunDemo}>{t('Открыть интерактивное демо')}<ArrowRight size={14}/></button>}
     </div>
     <div className="posts landing-sample-list">
-     {samples.map((p,idx)=>(
+     {samples.map((p,idx)=>{
+      const cardSource=forHr?(p.source==='threads'?'threads':'linkedin'):idx===1&&freelance?'reddit':'linkedin';
+      const glyph=cardSource==='threads'?'@':cardSource==='reddit'?'r/':'in';
+      const label=cardSource==='threads'?'Threads':cardSource==='reddit'?'Reddit':'LinkedIn';
+      return (
       <article className="post-card" key={p.id}>
        <div className="post-head">
-        <span className="provider-mark linkedin">{idx===1&&freelance?'r/':'in'}</span>
+        <span className={'provider-mark '+cardSource}>{glyph}</span>
         <div className="author">
          <strong>{p.author}</strong>
          <p>{p.headline}</p>
@@ -43,12 +47,13 @@ export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan
         <span className="post-date">{idx===0?'2h':idx===1?'4h':'6h'}</span>
        </div>
        <div className="post-flags">
-        <span className="source-tag linkedin">{idx===1&&freelance?'Reddit':'LinkedIn'}</span>
+        <span className={'source-tag '+cardSource}>{label}</span>
         <span className="tag">{forHr?t('Ищет работу / проекты'):freelance?t('Фриланс / проект'):t('Найм по выбранной профессии')}</span>
        </div>
        <p className="post-text">{p.text}</p>
       </article>
-     ))}
+      );
+     })}
     </div>
    </div>
 

@@ -1,6 +1,37 @@
 import type { Post } from './posts';
 import type {Locale} from './locales';
-export function demoPosts(now=Date.now(),locale:Locale='ru',mode:'jobs'|'freelance'='jobs'):Post[] {
+import type {SearchMode} from './freelance';
+export function demoPosts(now=Date.now(),locale:Locale='ru',mode:SearchMode='jobs'):Post[] {
+ if(mode==='hr'){
+  const content={
+   'en-ca':[
+    ['Jamie Wilson','Senior Product Designer · B2B SaaS','After 4 years leading design systems in fintech, I’m open to my next Product Designer role in Canada (remote or Toronto hybrid). Happy to share case studies — feel free to DM.',2,'linkedin'],
+    ['Devon Patel','Python Backend Engineer','Wrapping up my current contract next month and looking for a full-time Python / FastAPI / PostgreSQL role or long-term consulting. Remote within Canada. DMs are open!',4,'threads'],
+    ['Claire Bouchard','Growth & Content Marketer','Looking for a new B2B marketing role starting this month. 6+ years in SaaS content, demand gen and launches. Montréal or remote across Canada. Grateful for any leads or intros.',6,'linkedin']
+   ],
+   de:[
+    ['Jamie Schulz','Senior Produktdesigner · B2B SaaS','Nach 4 Jahren im Bereich Design-Systeme suche ich meine nächste Rolle als Produktdesigner in Deutschland (Homeoffice oder Berlin hybrid). Portfolio sende ich gern per Nachricht.',2,'linkedin'],
+    ['Lukas Weber','Python Backend-Entwickler','Mein aktuelles Projekt endet nächsten Monat — ich bin wieder offen für Festanstellungen oder längere Mandate im Bereich Python, FastAPI und SQL. Homeoffice in DACH. Schreibt mir gern!',4,'threads'],
+    ['Hannah Becker','Marketingfachkraft · B2B & Content','Ich suche ab sofort eine neue Herausforderung im B2B-Marketing. 6+ Jahre Erfahrung in Content-Strategie und Produkt-Launches. München oder Homeoffice. Ich freue mich über Hinweise.',6,'linkedin']
+   ],
+   fr:[
+    ['Jamie Moreau','Designer produit senior · SaaS B2B','Après 4 ans sur des design systems en fintech, je suis disponible pour mon prochain poste de designer produit en France (télétravail ou Paris hybride). Portfolio disponible sur demande.',2,'linkedin'],
+    ['Lucas Bernard','Développeur Backend Python','Ma mission actuelle se termine le mois prochain : je recherche un CDI ou une mission longue en Python, FastAPI et SQL. Télétravail en France. N’hésitez pas à m’écrire !',4,'threads'],
+    ['Claire Laurent','Spécialiste marketing B2B & Contenu','En recherche d’un nouveau poste en marketing B2B dès ce mois-ci. 6 ans d’expérience en acquisition et lancements SaaS. Lyon ou télétravail. Merci pour vos recommandations.',6,'linkedin']
+   ],
+   'pt-br':[
+    ['Jamie Ferreira','Product Designer Sênior · B2B SaaS','Depois de 4 anos liderando design systems em fintech, estou aberto à minha próxima oportunidade como Product Designer no Brasil (remoto ou híbrido em SP). Envio portfólio no direct.',2,'linkedin'],
+    ['Lucas Almeida','Desenvolvedor Backend Python','Encerrando meu contrato atual no próximo mês e buscando uma vaga fixa ou projeto de longo prazo com Python, FastAPI e PostgreSQL. Remoto no Brasil. Pode chamar na DM!',4,'threads'],
+    ['Clara Souza','Analista de Marketing B2B & Conteúdo','Estou procurando uma nova oportunidade em marketing B2B a partir deste mês. 6+ anos com conteúdo, geração de demanda e lançamentos SaaS. Remoto no Brasil. Agradeço indicações.',6,'linkedin']
+   ],
+   ru:[
+    ['Павел Соколов','Senior Product Designer · B2B SaaS','После 4 лет в финтехе открыт к новым предложениям на роль Product Designer (удалённо или гибрид). Сильный опыт с дизайн-системами и сложными интерфейсами. Пишите в личку, пришлю кейсы.',2,'linkedin'],
+    ['Дмитрий Орлов','Python Backend Developer','В следующем месяце заканчиваю текущий контракт — ищу работу в штат или долгосрочный проект на Python / FastAPI / PostgreSQL. Удалённо. Буду рад пообщаться в личных сообщениях!',4,'threads'],
+    ['Мария Крылова','B2B-маркетолог · Контент и запуски','Ищу новую команду в B2B-маркетинге. 6+ лет в SaaS: контент-стратегия, лидогенерация и продуктовые запуски. Удалённо. Буду благодарна за контакты и рекомендации.',6,'linkedin']
+   ]
+  } as const;
+  return content[locale].map(([author,headline,text,hours,source],i)=>({id:`demo-hr-${locale}-${i}`,source,author,headline,text,postedAt:now-hours*3600000,url:'',profileUrl:'',demo:true}));
+ }
  if(mode==='freelance'){
   const texts={
    'en-ca':[

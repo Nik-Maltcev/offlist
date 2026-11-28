@@ -136,6 +136,12 @@ export default async function BlogArticlePage({params}:Props){
        <h2>{section.heading}</h2>
        {section.paragraphs.map(p=><p key={p}>{p}</p>)}
        {section.bullets&&<ul>{section.bullets.map(item=><li key={item}>{item}</li>)}</ul>}
+       {section.table&&<div className="blog-table-wrap">
+        <table className="blog-table">
+         <thead><tr>{section.table.headers.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+         <tbody>{section.table.rows.map((row,rIdx)=><tr key={rIdx}>{row.map((cell,cIdx)=>cIdx===0?<th key={cIdx} scope="row">{cell}</th>:<td key={cIdx}>{cell}</td>)}</tr>)}</tbody>
+        </table>
+       </div>}
        {section.example&&<div className="blog-example">
         <div className="blog-example-head">
          <span className={'provider-mark '+section.example.source}>{section.example.source==='threads'?'@':section.example.source==='reddit'?'r/':'in'}</span>

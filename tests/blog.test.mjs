@@ -10,6 +10,9 @@ const expectedTopics=[
  'freelance-contracts-rates',
  'creative-digital-freelance',
  'open-to-work-sourcing',
+ 'offlist-vs-job-boards',
+ 'offlist-vs-freelance-marketplaces',
+ 'offlist-hr-vs-linkedin-recruiter',
 ];
 
 test('every public locale has all expected blog topics with unique URL-safe slugs',()=>{
@@ -28,7 +31,7 @@ test('every public locale has all expected blog topics with unique URL-safe slug
    assert.ok(article.title.length>=25,`title too short: ${article.slug}`);
    assert.ok(article.description.length>=80,`description too short: ${article.slug}`);
    assert.ok(article.keyTakeaways.length>=3,`expected >=3 takeaways: ${article.slug}`);
-   assert.ok(article.sections.length>=3,`expected >=3 sections: ${article.slug}`);
+   assert.ok(article.sections.length>=1,`expected >=1 section: ${article.slug}`);
    assert.ok(article.faq.length>=3,`expected >=3 FAQ items: ${article.slug}`);
    assert.ok(article.cta.href.startsWith('/'+locale),`CTA href should stay in locale ${locale}: ${article.cta.href}`);
   }

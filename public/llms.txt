@@ -1,0 +1,45 @@
+# Offlist (offlist.work)
+
+> Offlist is a hiring-signal, freelance-brief, and candidate-availability search engine for LinkedIn, Reddit, and Threads posts. It helps job seekers, independent contractors, and recruiters discover opportunities and open-to-work talent before they appear on traditional job boards.
+
+Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listing service) and offlist.today (a notes app). Wikidata entity: https://www.wikidata.org/wiki/Q142247265
+
+## Product Modes
+
+- **Jobs (LinkedIn + Reddit)**: Finds early hiring signals in posts by hiring managers, founders, and internal recruiters ("we're hiring, DM me", referral requests, team announcements) before formal job ads saturate portals.
+- **Freelance (Reddit + LinkedIn)**: Surfaces direct client project briefs and contract engagements while filtering out self-promotion and agency ads.
+- **FOR HR (LinkedIn + Threads)**: Finds public candidate availability posts ("open to work", contract wrap-ups, seeking new roles) by profession and post language, separating real candidates from company job ads.
+
+## Pricing (USD)
+
+- **Free tier**: First 20 matching posts of every search are free after sign-in.
+- **Jobs / Freelance Week Pass**: $9.90 one-time (7 days, 1 role, full results + personal board).
+- **Jobs / Freelance Monthly**: $24.90/month (30 days, up to 2 roles, full results + personal board + weekly updates, cancel anytime).
+- **FOR HR Week Pass**: $19.90 one-time (7 days, 1 role, full results + personal board).
+- **FOR HR Monthly**: $49.90/month (30 days, up to 2 roles, full results + personal board + weekly updates, cancel anytime).
+
+## Core Localized Entry Points
+
+- Canada (English): https://offlist.work/en-ca | https://offlist.work/en-ca/freelance | https://offlist.work/en-ca/for-hr
+- Germany (Deutsch): https://offlist.work/de | https://offlist.work/de/freelance | https://offlist.work/de/for-hr
+- France (Français): https://offlist.work/fr | https://offlist.work/fr/freelance | https://offlist.work/fr/for-hr
+- Brazil (Português): https://offlist.work/pt-br | https://offlist.work/pt-br/freelance | https://offlist.work/pt-br/for-hr
+
+## Editorial Blog & Comparisons
+
+- English (CA): https://offlist.work/en-ca/blog
+- Deutsch (DE): https://offlist.work/de/blog
+- Français (FR): https://offlist.work/fr/blog
+- Português (BR): https://offlist.work/pt-br/blog
+
+## Role & City Playbooks (5,040 Localized Guides)
+
+- English (CA): https://offlist.work/en-ca/guides
+- Deutsch (DE): https://offlist.work/de/guides
+- Français (FR): https://offlist.work/fr/guides
+- Português (BR): https://offlist.work/pt-br/guides
+
+## Machine-Readable Index
+
+- Sitemap (5,096 URLs): https://offlist.work/sitemap.xml
+- Robots policy: https://offlist.work/robots.txt

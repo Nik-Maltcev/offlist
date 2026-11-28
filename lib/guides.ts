@@ -835,6 +835,9 @@ const topicRoleIds:Record<BlogTopicKey,readonly string[]>={
  'freelance-contracts-rates':['software-developer','data-engineer','product-manager','fractional-cfo','devops-engineer','ux-designer'],
  'creative-digital-freelance':['graphic-designer','copywriter','seo-specialist','social-media-manager','video-editor','brand-designer'],
  'open-to-work-sourcing':['product-designer','software-developer','data-analyst','product-manager','performance-marketer','recruiter'],
+ 'offlist-vs-job-boards':['software-developer','data-analyst','product-designer','product-manager','qa-engineer','digital-marketer'],
+ 'offlist-vs-freelance-marketplaces':['fullstack-developer','webflow-developer','graphic-designer','copywriter','seo-specialist','video-editor'],
+ 'offlist-hr-vs-linkedin-recruiter':['software-developer','product-designer','data-analyst','devops-engineer','product-manager','recruiter'],
 };
 
 export function guidesForBlogTopic(locale:SiteLocale,topicKey:BlogTopicKey,mode:SearchMode):GuideEntry[]{

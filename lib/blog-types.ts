@@ -7,7 +7,16 @@ export type BlogTopicKey =
  | 'find-freelance-projects'
  | 'freelance-contracts-rates'
  | 'creative-digital-freelance'
- | 'open-to-work-sourcing';
+ | 'open-to-work-sourcing'
+ | 'offlist-vs-job-boards'
+ | 'offlist-vs-freelance-marketplaces'
+ | 'offlist-hr-vs-linkedin-recruiter';
+
+export type BlogTable = {
+ caption?: string;
+ headers: string[];
+ rows: string[][];
+};
 
 export type BlogExamplePost = {
  source: 'linkedin' | 'reddit' | 'threads';
@@ -21,6 +30,7 @@ export type BlogSection = {
  heading: string;
  paragraphs: string[];
  bullets?: string[];
+ table?: BlogTable;
  example?: BlogExamplePost;
 };
 

@@ -3,9 +3,10 @@ import {notFound} from 'next/navigation';
 import {BrandScope} from '../../../components/brand-mark';
 import {LanguageSwitch} from '../../../components/language-switch';
 import {AccountMenu} from '../../../components/account-menu';
-import {GuidesIndexList,type GuideIndexCard} from '../../../components/guides-index-client';
+import {GuidesIndexList,type GuideRoleRow} from '../../../components/guides-index-client';
 import {alternateLanguages,isSiteLocale,localeInfo,siteOrigin} from '../../../lib/locales';
-import {guidePath,guidesForLocale,guidesUiCopy} from '../../../lib/guides';
+import {guidePath,guideSlug,guidesUiCopy} from '../../../lib/guides';
+import {guideRoles} from '../../../lib/guide-roles';
 
 type Props={params:Promise<{locale:string}>};
 
@@ -13,11 +14,13 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const {locale}=await params;
  if(!isSiteLocale(locale))notFound();
  const ui=guidesUiCopy[locale],url=siteOrigin+'/'+locale+'/guides';
+ const ogImage={url:siteOrigin+'/og-offlist.png',width:1200,height:630,alt:ui.indexTitle};
  return {
   title:ui.indexTitle,
   description:ui.indexDescription,
   alternates:{canonical:url,languages:alternateLanguages('/guides')},
-  openGraph:{title:ui.indexTitle,description:ui.indexDescription,url,type:'website',locale:localeInfo[locale].lang.replace('-','_')},
+  openGraph:{title:ui.indexTitle,description:ui.indexDescription,url,type:'website',locale:localeInfo[locale].lang.replace('-','_'),images:[ogImage]},
+  twitter:{card:'summary_large_image',title:ui.indexTitle,description:ui.indexDescription,images:[siteOrigin+'/og-offlist.png']},
  };
 }
 
@@ -25,16 +28,16 @@ export default async function GuidesIndexPage({params}:Props){
  const {locale}=await params;
  if(!isSiteLocale(locale))notFound();
  const ui=guidesUiCopy[locale];
- const entries=guidesForLocale(locale);
- const cards:GuideIndexCard[]=entries.map(e=>({
-  slug:e.slug,
-  href:guidePath(locale,e.slug),
-  mode:e.mode,
-  category:e.role.category,
-  roleTitle:e.roleTitle,
-  h1:e.h1,
-  description:e.description,
-  skills:e.role.skills,
+ const roles:GuideRoleRow[]=guideRoles.map(r=>({
+  id:r.id,
+  category:r.category,
+  roleTitle:r.titles[locale],
+  skills:r.skills.slice(0,3),
+  links:{
+   jobs:guidePath(locale,guideSlug(r.id,'jobs',locale)),
+   freelance:guidePath(locale,guideSlug(r.id,'freelance',locale)),
+   hr:guidePath(locale,guideSlug(r.id,'hr',locale)),
+  },
  }));
  const pageUrl=siteOrigin+'/'+locale+'/guides';
 
@@ -83,7 +86,7 @@ export default async function GuidesIndexPage({params}:Props){
      <h1>{ui.indexHeading}</h1>
      <p>{ui.indexIntro}</p>
     </section>
-    <GuidesIndexList items={cards} ui={ui}/>
+    <GuidesIndexList roles={roles} ui={ui}/>
     <footer>
      <div>offlist <span>{ui.footerTagline}</span></div>
      <nav className="footer-links" aria-label="Footer">

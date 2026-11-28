@@ -1,7 +1,14 @@
+import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
-import {isSiteLocale,localeInfo} from '../../lib/locales';
+import {isSiteLocale,localeInfo,siteOrigin} from '../../lib/locales';
 import {OrganizationSchema} from '../../components/structured-data';
 import '../globals.css';
+
+const ogImage={url:siteOrigin+'/og-offlist.png',width:1200,height:630,alt:'Offlist — Opportunities start before the job listing'};
+export const metadata:Metadata={
+ openGraph:{images:[ogImage]},
+ twitter:{card:'summary_large_image',images:[siteOrigin+'/og-offlist.png']},
+};
 export default async function LocaleLayout({children,params}:{children:React.ReactNode;params:Promise<{locale:string}>}){
  const {locale}=await params;if(!isSiteLocale(locale))notFound();
  const gaId=process.env.GA_MEASUREMENT_ID,ga=gaId&&/^G-[A-Z0-9]+$/.test(gaId)?gaId:'';

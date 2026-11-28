@@ -15,11 +15,13 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const entry=guideBySlug(locale,slug);
  if(!entry)notFound();
  const url=siteOrigin+guidePath(locale,entry.slug);
+ const ogImage={url:siteOrigin+'/og-offlist.png',width:1200,height:630,alt:entry.h1};
  return {
   title:entry.title,
   description:entry.description,
   alternates:{canonical:url,languages:guideAlternatesForEntry(entry)},
-  openGraph:{title:entry.title,description:entry.description,url,type:'article',modifiedTime:entry.updatedAt,locale:localeInfo[locale].lang.replace('-','_')},
+  openGraph:{title:entry.title,description:entry.description,url,type:'article',modifiedTime:entry.updatedAt,locale:localeInfo[locale].lang.replace('-','_'),images:[ogImage]},
+  twitter:{card:'summary_large_image',title:entry.title,description:entry.description,images:[siteOrigin+'/og-offlist.png']},
  };
 }
 
@@ -108,6 +110,14 @@ export default async function GuideDetailPage({params}:Props){
        <a className="primary guide-launch-btn" href={entry.ctaHref}><Search size={15}/>{entry.ctaLabel}<ArrowRight size={15}/></a>
        {otherModes.map(alt=><a key={alt.slug} className="secondary" href={guidePath(locale,alt.slug)}>{ui.modeLabels[alt.mode]}: {alt.roleTitle}</a>)}
       </div>
+      <nav className="toc-nav" aria-label="Contents">
+       {entry.aliases.length>0&&<a href="#aliases">{ui.aliasesHeading}</a>}
+       <a href="#queries">{ui.queriesHeading}</a>
+       <a href="#signals">{ui.signalsHeading}</a>
+       <a href="#checklist">{ui.checklistHeading}</a>
+       {cityGuides.length>0&&<a href="#cities">{ui.cityHubsHeading}</a>}
+       <a href="#guide-faq-title">{ui.faqHeading}</a>
+      </nav>
      </header>
 
      <div className="guide-meta-grid">
@@ -125,7 +135,7 @@ export default async function GuideDetailPage({params}:Props){
       </section>
      </div>
 
-     {entry.aliases.length>0&&<section className="guide-block">
+     {entry.aliases.length>0&&<section id="aliases" className="guide-block">
       <h2>{ui.aliasesHeading}</h2>
       <p>{ui.aliasesSub}</p>
       <div className="guide-alias-list">
@@ -134,7 +144,7 @@ export default async function GuideDetailPage({params}:Props){
       </div>
      </section>}
 
-     <section className="guide-block">
+     <section id="queries" className="guide-block">
       <h2>{ui.queriesHeading}</h2>
       <p>{ui.queriesSub}</p>
       <div className="guide-query-grid">
@@ -142,7 +152,7 @@ export default async function GuideDetailPage({params}:Props){
       </div>
      </section>
 
-     <div className="guide-two-col">
+     <div id="signals" className="guide-two-col">
       <section className="guide-signal-card is-good">
        <h2>{ui.signalsHeading}</h2>
        <ul>{entry.signals.map(item=><li key={item}>{item}</li>)}</ul>
@@ -153,12 +163,12 @@ export default async function GuideDetailPage({params}:Props){
       </section>
      </div>
 
-     <section className="blog-takeaways guide-checklist">
+     <section id="checklist" className="blog-takeaways guide-checklist">
       <h2>{ui.checklistHeading}</h2>
       <ul>{entry.checklist.map(step=><li key={step}>{step}</li>)}</ul>
      </section>
 
-     {cityGuides.length>0&&<section className="guide-block guide-cities-block">
+     {cityGuides.length>0&&<section id="cities" className="guide-block guide-cities-block">
       <h2>{ui.cityHubsHeading}</h2>
       <div className="guide-city-links">
        <a href={nationalPath} className={!entry.city?'active':undefined}>{ui.nationalGuideLabel}</a>

@@ -265,10 +265,10 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
 
  if(locale==='de'){
   const title=mode==='jobs'
-   ?`${roleTitle} Remote Jobs in Deutschland: Direkte Beiträge finden | Offlist`
+   ?`${roleTitle} Remote Jobs (DE) | Offlist`
    :mode==='freelance'
-    ?`${roleTitle} Freelance-Projekte finden: Direkte Kundenanfragen | Offlist`
-    :`${roleTitle} finden (FÜR HR): Verfügbare Kandidaten auf LinkedIn & Threads | Offlist`;
+    ?`${roleTitle} Freelance-Projekte | Offlist`
+    :`${roleTitle} Kandidaten finden (HR) | Offlist`;
   const h1=mode==='jobs'
    ?`${roleTitle} Remote Jobs: Direkte Beiträge auf LinkedIn & Reddit finden`
    :mode==='freelance'
@@ -354,10 +354,10 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
 
  if(locale==='fr'){
   const title=mode==='jobs'
-   ?`${roleTitle} en télétravail : repérer les posts LinkedIn & Reddit | Offlist`
+   ?`${roleTitle} en télétravail (FR) | Offlist`
    :mode==='freelance'
-    ?`Missions freelance ${roleTitle} : trouver des briefs directs | Offlist`
-    :`Recruter un ${roleTitle} (POUR RH) : candidats disponibles sur LinkedIn & Threads | Offlist`;
+    ?`Missions freelance ${roleTitle} | Offlist`
+    :`Recruter un ${roleTitle} (RH) | Offlist`;
   const h1=mode==='jobs'
    ?`${roleTitle} à distance : repérer les recrutements directs sur LinkedIn et Reddit`
    :mode==='freelance'
@@ -443,10 +443,10 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
 
  if(locale==='pt-br'){
   const title=mode==='jobs'
-   ?`Vagas remotas de ${roleTitle}: como achar posts no LinkedIn e Reddit | Offlist`
+   ?`Vagas remotas de ${roleTitle} | Offlist`
    :mode==='freelance'
-    ?`Projetos freelancer de ${roleTitle}: demandas diretas no LinkedIn e Reddit | Offlist`
-    :`Contratar ${roleTitle} (PARA RH): candidatos disponíveis no LinkedIn e Threads | Offlist`;
+    ?`Projetos freelancer ${roleTitle} | Offlist`
+    :`Contratar ${roleTitle} (RH) | Offlist`;
   const h1=mode==='jobs'
    ?`Vagas remotas de ${roleTitle}: como encontrar posts diretos no LinkedIn e Reddit`
    :mode==='freelance'
@@ -532,10 +532,10 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
 
  // en-ca (default)
  const title=mode==='jobs'
-  ?`Remote ${roleTitle} Jobs in Canada: Finding LinkedIn & Reddit Posts | Offlist`
+  ?`Remote ${roleTitle} Jobs in Canada | Offlist`
   :mode==='freelance'
-   ?`Freelance ${roleTitle} Projects: Finding Direct Client Briefs | Offlist`
-   :`Hire ${roleTitle} Candidates (FOR HR): Open-to-Work Posts | Offlist`;
+   ?`Freelance ${roleTitle} Projects | Offlist`
+   :`Hire ${roleTitle} Candidates (HR) | Offlist`;
  const h1=mode==='jobs'
   ?`How to Find Remote ${roleTitle} Jobs in LinkedIn & Reddit Posts`
   :mode==='freelance'
@@ -625,23 +625,24 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
  const basePath=mode==='hr'?`/${locale}/for-hr`:mode==='freelance'?`/${locale}/freelance`:`/${locale}`;
  const ctaHref=`${basePath}?role=${encodeURIComponent(roleTitle)}&location=${encodeURIComponent(city.name)}`;
  const cityQueries=[`"${roleTitle}" "${city.name}"`,...base.sampleQueries.slice(0,5),`"${city.name}" ${role.skills[0]}`].slice(0,8);
+ const cityLoc=city.region&&city.region!==city.name?`${city.name} (${city.region})`:city.name;
 
  if(locale==='de'){
   const title=mode==='jobs'
-   ?`${roleTitle} Jobs in ${city.name} & Remote: Direkte Beiträge | Offlist`
+   ?`${roleTitle} Jobs in ${city.name} | Offlist`
    :mode==='freelance'
-    ?`${roleTitle} Freelance-Projekte in ${city.name}: Direkte Aufträge | Offlist`
-    :`${roleTitle} in ${city.name} finden (FÜR HR): Verfügbare Kandidaten | Offlist`;
+    ?`${roleTitle} Freelance in ${city.name} | Offlist`
+    :`${roleTitle} in ${city.name} finden | Offlist`;
   const h1=mode==='jobs'
    ?`${roleTitle} Jobs in ${city.name} (Hybrid & Remote): Direkte Beiträge finden`
    :mode==='freelance'
     ?`${roleTitle} Freelance-Projekte in ${city.name}: Direkte Kundenanfragen`
     :`${roleTitle} in ${city.name} sourcen: Verfügbare Kandidaten auf LinkedIn & Threads`;
   const description=mode==='jobs'
-   ?`${roleTitle} Stellen in ${city.name} (${city.region}) direkt über LinkedIn- und Reddit-Beiträge entdecken — inklusive Suchanfragen, Synonymen und Markt-Hinweisen.`
+   ?`${roleTitle} Stellen in ${cityLoc} direkt über LinkedIn- und Reddit-Beiträge entdecken — inklusive Suchanfragen, Synonymen und Markt-Hinweisen.`
    :mode==='freelance'
-    ?`Direkte Freelance-Aufträge für ${roleTitle} in ${city.name} (${city.region}): Kundenanfragen auf LinkedIn und Reddit ohne Plattformgebühren.`
-    :`Verfügbare ${roleTitle} in ${city.name} (${city.region}) über öffentliche „Open to Work“-Beiträge auf LinkedIn und Threads finden.`;
+    ?`Direkte Freelance-Aufträge für ${roleTitle} in ${cityLoc}: Kundenanfragen auf LinkedIn und Reddit ohne Plattformgebühren.`
+    :`Verfügbare ${roleTitle} in ${cityLoc} über öffentliche „Open to Work“-Beiträge auf LinkedIn und Threads finden.`;
   const intro=`${city.marketNote} ${base.intro}`;
   const cityFaq={
    question:`Lohnt sich der Ortsfilter „${city.name}“ bei der Beitragssuche?`,
@@ -652,20 +653,20 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
 
  if(locale==='fr'){
   const title=mode==='jobs'
-   ?`Emploi ${roleTitle} à ${city.name} & télétravail : posts directs | Offlist`
+   ?`Emploi ${roleTitle} à ${city.name} | Offlist`
    :mode==='freelance'
-    ?`Missions freelance ${roleTitle} à ${city.name} : briefs directs | Offlist`
-    :`Recruter un ${roleTitle} à ${city.name} (POUR RH) : candidats disponibles | Offlist`;
+    ?`Freelance ${roleTitle} à ${city.name} | Offlist`
+    :`Recruter ${roleTitle} à ${city.name} | Offlist`;
   const h1=mode==='jobs'
    ?`${roleTitle} à ${city.name} (Hybride & Télétravail) : repérer les posts directs`
    :mode==='freelance'
     ?`Missions freelance ${roleTitle} à ${city.name} : demandes clients directes`
     :`Sourcer un ${roleTitle} à ${city.name} : candidats sur LinkedIn & Threads`;
   const description=mode==='jobs'
-   ?`Repérez les recrutements ${roleTitle} à ${city.name} (${city.region}) directement dans les posts LinkedIn et Reddit avec requêtes prêtes à l’emploi.`
+   ?`Repérez les recrutements ${roleTitle} à ${cityLoc} directement dans les posts LinkedIn et Reddit avec requêtes prêtes à l’emploi.`
    :mode==='freelance'
-    ?`Trouvez des missions freelance ${roleTitle} à ${city.name} (${city.region}) sans commission de plateforme grâce aux posts clients sur LinkedIn et Reddit.`
-    :`Découvrez des ${roleTitle} disponibles à ${city.name} (${city.region}) via leurs posts publics sur LinkedIn et Threads.`;
+    ?`Trouvez des missions freelance ${roleTitle} à ${cityLoc} sans commission de plateforme grâce aux posts clients sur LinkedIn et Reddit.`
+    :`Découvrez des ${roleTitle} disponibles à ${cityLoc} via leurs posts publics sur LinkedIn et Threads.`;
   const intro=`${city.marketNote} ${base.intro}`;
   const cityFaq={
    question:`Comment fonctionne le filtre « ${city.name} » dans Offlist ?`,
@@ -676,20 +677,20 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
 
  if(locale==='pt-br'){
   const title=mode==='jobs'
-   ?`Vagas de ${roleTitle} em ${city.name} e Remoto: posts diretos | Offlist`
+   ?`Vagas ${roleTitle} em ${city.name} | Offlist`
    :mode==='freelance'
-    ?`Projetos freelancer de ${roleTitle} em ${city.name}: demandas diretas | Offlist`
-    :`Contratar ${roleTitle} em ${city.name} (PARA RH): candidatos disponíveis | Offlist`;
+    ?`Freelancer ${roleTitle} em ${city.name} | Offlist`
+    :`Contratar ${roleTitle} em ${city.name} | Offlist`;
   const h1=mode==='jobs'
    ?`Vagas de ${roleTitle} em ${city.name} (Híbrido e Remoto): posts no LinkedIn e Reddit`
    :mode==='freelance'
     ?`Projetos freelancer de ${roleTitle} em ${city.name}: demandas diretas de clientes`
     :`Encontrar ${roleTitle} em ${city.name}: busca ativa no LinkedIn e Threads`;
   const description=mode==='jobs'
-   ?`Encontre vagas de ${roleTitle} em ${city.name} (${city.region}) em posts diretos do LinkedIn e Reddit, com consultas prontas e sinônimos de cargo.`
+   ?`Encontre vagas de ${roleTitle} em ${cityLoc} em posts diretos do LinkedIn e Reddit, com consultas prontas e sinônimos de cargo.`
    :mode==='freelance'
-    ?`Projetos freelancer de ${roleTitle} em ${city.name} (${city.region}) direto com clientes e agências no LinkedIn e Reddit.`
-    :`Localize ${roleTitle} disponíveis em ${city.name} (${city.region}) em posts públicos do LinkedIn e Threads.`;
+    ?`Projetos freelancer de ${roleTitle} em ${cityLoc} direto com clientes e agências no LinkedIn e Reddit.`
+    :`Localize ${roleTitle} disponíveis em ${cityLoc} em posts públicos do LinkedIn e Threads.`;
   const intro=`${city.marketNote} ${base.intro}`;
   const cityFaq={
    question:`Como usar o filtro de local “${city.name}” no Offlist?`,
@@ -700,10 +701,10 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
 
  // en-ca
  const title=mode==='jobs'
-  ?`${roleTitle} Jobs in ${city.name} & Remote: LinkedIn & Reddit Posts | Offlist`
+  ?`${roleTitle} Jobs in ${city.name} | Offlist`
   :mode==='freelance'
-   ?`Freelance ${roleTitle} Projects in ${city.name}: Direct Client Briefs | Offlist`
-   :`Hire ${roleTitle} Candidates in ${city.name} (FOR HR) | Offlist`;
+   ?`Freelance ${roleTitle} in ${city.name} | Offlist`
+   :`Hire ${roleTitle} in ${city.name} | Offlist`;
  const h1=mode==='jobs'
   ?`${roleTitle} Jobs in ${city.name} (Hybrid & Remote): Direct Social Posts`
   :mode==='freelance'

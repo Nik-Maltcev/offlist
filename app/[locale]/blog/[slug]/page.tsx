@@ -16,6 +16,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const article=blogArticleBySlug(locale,slug);
  if(!article)notFound();
  const url=`${siteOrigin}/${locale}/blog/${article.slug}`;
+ const ogImage={url:siteOrigin+'/og-offlist.png',width:1200,height:630,alt:article.h1};
  return {
   title:article.title,
   description:article.description,
@@ -28,7 +29,9 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
    publishedTime:article.publishedAt,
    modifiedTime:article.updatedAt,
    locale:localeInfo[locale].lang.replace('-','_'),
+   images:[ogImage],
   },
+  twitter:{card:'summary_large_image',title:article.title,description:article.description,images:[siteOrigin+'/og-offlist.png']},
  };
 }
 
@@ -115,6 +118,12 @@ export default async function BlogArticlePage({params}:Props){
       <p className="blog-lead">{article.intro}</p>
      </header>
 
+     <nav className="toc-nav" aria-label="Contents">
+      <a href="#takeaways-title">{ui.takeawaysHeading}</a>
+      {article.sections.map((section,idx)=><a key={section.heading} href={`#section-${idx+1}`}>{section.heading}</a>)}
+      <a href="#faq-title">{ui.faqHeading}</a>
+     </nav>
+
      <aside className="blog-takeaways" aria-labelledby="takeaways-title">
       <h2 id="takeaways-title">{ui.takeawaysHeading}</h2>
       <ul>
@@ -123,7 +132,7 @@ export default async function BlogArticlePage({params}:Props){
      </aside>
 
      <div className="blog-body">
-      {article.sections.map(section=><section key={section.heading} className="blog-section">
+      {article.sections.map((section,idx)=><section key={section.heading} id={`section-${idx+1}`} className="blog-section">
        <h2>{section.heading}</h2>
        {section.paragraphs.map(p=><p key={p}>{p}</p>)}
        {section.bullets&&<ul>{section.bullets.map(item=><li key={item}>{item}</li>)}</ul>}

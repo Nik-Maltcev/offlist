@@ -1245,3 +1245,101 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
  color:#1d4ed8;
 }
 .landing-guides-actions a:hover{text-decoration:underline}
+
+/* --- COMPACT GUIDES INDEX & TOC --- */
+.toc-nav{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:0 0 22px;
+ padding:12px 14px;
+ background:#f8fafc;
+ border:1px solid #d0d5dd;
+ border-radius:2px;
+}
+.toc-nav a{
+ font-size:12px;
+ font-weight:500;
+ color:#334155;
+ padding:4px 9px;
+ background:#ffffff;
+ border:1px solid #e2e8f0;
+ border-radius:2px;
+ transition:border-color .12s,color .12s;
+}
+.toc-nav a:hover{border-color:#1d4ed8;color:#1d4ed8}
+
+.guide-cat-sections{display:flex;flex-direction:column;gap:22px}
+.guide-cat-section{
+ background:#ffffff;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ padding:20px 22px;
+}
+.guide-cat-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ padding-bottom:12px;
+ margin-bottom:14px;
+ border-bottom:1px solid #e4e8ef;
+}
+.guide-cat-head h2{font-size:18px;color:#111315;margin:0;letter-spacing:-.3px}
+.guide-cat-head span{
+ font-family:var(--font-mono);
+ font-size:11px;
+ color:#5c626b;
+ background:#f1f5f9;
+ padding:2px 8px;
+ border-radius:2px;
+}
+.guide-role-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+}
+.guide-role-row{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ padding:10px 12px;
+ background:#f8fafc;
+ border:1px solid #e2e8f0;
+ border-radius:2px;
+}
+.guide-role-name{min-width:0}
+.guide-role-name a{
+ display:block;
+ font-size:13.5px;
+ font-weight:600;
+ color:#111315;
+}
+.guide-role-name a:hover{color:#1d4ed8}
+.guide-role-name small{
+ display:block;
+ font-size:11px;
+ color:#5c626b;
+ margin-top:2px;
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.guide-role-links{display:flex;gap:5px;flex:none;flex-wrap:wrap}
+.guide-mode-pill{
+ font-family:var(--font-mono);
+ font-size:10.5px;
+ font-weight:600;
+ padding:3px 7px;
+ border-radius:2px;
+ border:1px solid transparent;
+}
+.guide-mode-pill.mode-jobs{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.guide-mode-pill.mode-freelance{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.guide-mode-pill.mode-hr{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.guide-mode-pill:hover{filter:brightness(.95)}
+
+@media(max-width:850px){
+ .guide-role-grid{grid-template-columns:1fr}
+}

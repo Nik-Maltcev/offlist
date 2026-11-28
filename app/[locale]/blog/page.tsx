@@ -13,11 +13,13 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const {locale}=await params;
  if(!isSiteLocale(locale))notFound();
  const ui=blogUiCopy[locale],url=siteOrigin+'/'+locale+'/blog';
+ const ogImage={url:siteOrigin+'/og-offlist.png',width:1200,height:630,alt:ui.indexTitle};
  return {
   title:ui.indexTitle,
   description:ui.indexDescription,
   alternates:{canonical:url,languages:alternateLanguages('/blog')},
-  openGraph:{title:ui.indexTitle,description:ui.indexDescription,url,type:'website',locale:localeInfo[locale].lang.replace('-','_')},
+  openGraph:{title:ui.indexTitle,description:ui.indexDescription,url,type:'website',locale:localeInfo[locale].lang.replace('-','_'),images:[ogImage]},
+  twitter:{card:'summary_large_image',title:ui.indexTitle,description:ui.indexDescription,images:[siteOrigin+'/og-offlist.png']},
  };
 }
 

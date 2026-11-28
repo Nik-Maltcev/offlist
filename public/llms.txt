@@ -2,7 +2,9 @@
 
 > Offlist is a hiring-signal, freelance-brief, and candidate-availability search engine for LinkedIn, Reddit, and Threads posts. It helps job seekers, independent contractors, and recruiters discover opportunities and open-to-work talent before they appear on traditional job boards.
 
-Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listing service) and offlist.today (a notes app). Wikidata entity: https://www.wikidata.org/wiki/Q142247265
+Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listing service) and offlist.today (a notes app).
+- Wikidata entity: https://www.wikidata.org/wiki/Q142247265
+- Official LinkedIn: https://www.linkedin.com/company/offlist-work/
 
 ## Product Modes
 

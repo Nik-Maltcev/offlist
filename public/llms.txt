@@ -5,6 +5,7 @@
 Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listing service) and offlist.today (a notes app).
 - Wikidata entity: https://www.wikidata.org/wiki/Q142247265
 - Official LinkedIn: https://www.linkedin.com/company/offlist-work/
+- Official Crunchbase: https://www.crunchbase.com/organization/offlist-80fb
 
 ## Product Modes
 

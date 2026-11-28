@@ -12,7 +12,7 @@ const organization={
  disambiguatingDescription:'Offlist (offlist.work) is a hiring-signal search tool for LinkedIn and Reddit posts, and candidate availability for recruiters. It is distinct from offlist.co, a real-estate listing service, and from offlist.today, a notes app.',
  url:siteOrigin,
  logo:siteOrigin+'/favicon.svg',
- sameAs:['https://www.wikidata.org/wiki/Q142247265','https://www.linkedin.com/company/offlist-work/'],
+ sameAs:['https://www.wikidata.org/wiki/Q142247265','https://www.linkedin.com/company/offlist-work/','https://www.crunchbase.com/organization/offlist-80fb'],
  description:'Offlist finds hiring signals in LinkedIn and Reddit posts for job seekers, candidate availability in LinkedIn and Threads posts for recruiters, and freelance project briefs — hiring announcements, referral requests and invitations to contact — alongside formal job ads. The first 20 matching posts of a search are free after sign-in; a pass unlocks full results and the personal board for that mode. Job-seeker and freelance passes are $9.90 for 7 days (1 role) or $24.90/month (up to 2 roles, weekly updates); HR passes are $19.90 for 7 days or $49.90/month. Paid in USD.',
 };
 

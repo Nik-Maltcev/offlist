@@ -2,7 +2,8 @@
 import {ArrowRight} from 'lucide-react';
 import {demoPosts} from '../lib/demo';
 import {translate} from '../lib/i18n';
-import type {Locale} from '../lib/locales';
+import {isSiteLocale,type Locale} from '../lib/locales';
+import {popularGuidesForLanding} from '../lib/guide-links';
 import type {SearchMode} from '../lib/freelance';
 import {MarketGuide} from './market-guide';
 
@@ -99,5 +100,21 @@ export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan
   </section>
 
   <MarketGuide locale={locale} onSelectPlan={onSelectPlan} busy={checkoutBusy}/>
+
+  {isSiteLocale(locale)&&<section className="landing-guides-strip" aria-labelledby="landing-guides-heading">
+   <div className="landing-guides-head">
+    <div>
+     <h2 id="landing-guides-heading">{t('Популярные гайды по профессиям')}</h2>
+     <p>{t('Готовые поисковые запросы, синонимы и сигналы по ролям.')}</p>
+    </div>
+    <div className="landing-guides-actions">
+     <a href={'/'+locale+'/guides'}>{t('Все гайды')}<ArrowRight size={14}/></a>
+     <a href={'/'+locale+'/blog'}>{t('Блог')}<ArrowRight size={14}/></a>
+    </div>
+   </div>
+   <div className="guide-city-links">
+    {popularGuidesForLanding(locale,mode).map(link=><a key={link.slug} href={link.href}>{link.label}</a>)}
+   </div>
+  </section>}
  </div>;
 }

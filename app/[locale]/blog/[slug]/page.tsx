@@ -6,6 +6,7 @@ import {LanguageSwitch} from '../../../../components/language-switch';
 import {AccountMenu} from '../../../../components/account-menu';
 import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
 import {blogArticleAlternates,blogArticleBySlug,blogArticlesForLocale,blogLocalePaths,blogUiCopy} from '../../../../lib/blog';
+import {guidePath,guidesForBlogTopic,guidesUiCopy} from '../../../../lib/guides';
 
 type Props={params:Promise<{locale:string;slug:string}>};
 
@@ -38,6 +39,8 @@ export default async function BlogArticlePage({params}:Props){
  if(!article)notFound();
 
  const ui=blogUiCopy[locale];
+ const guidesUi=guidesUiCopy[locale];
+ const relatedRoleGuides=guidesForBlogTopic(locale,article.topicKey,article.mode);
  const allLocaleArticles=blogArticlesForLocale(locale);
  const related=allLocaleArticles.filter(a=>a.slug!==article.slug).slice(0,3);
  const articleUrl=`${siteOrigin}/${locale}/blog/${article.slug}`;
@@ -154,6 +157,16 @@ export default async function BlogArticlePage({params}:Props){
       </div>
      </section>
     </article>
+
+    {relatedRoleGuides.length>0&&<section className="blog-related" aria-labelledby="role-guides-title">
+     <div className="blog-related-head">
+      <h2 id="role-guides-title">{guidesUi.relatedRolesHeading}</h2>
+      <a className="blog-back-link" href={'/'+locale+'/guides'}>{guidesUi.backToGuides}<ArrowRight size={14}/></a>
+     </div>
+     <div className="guide-city-links">
+      {relatedRoleGuides.map(g=><a key={g.slug} href={guidePath(locale,g.slug)}>{g.roleTitle}</a>)}
+     </div>
+    </section>}
 
     <section className="blog-related" aria-labelledby="related-title">
      <div className="blog-related-head">

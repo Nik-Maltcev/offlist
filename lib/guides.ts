@@ -826,3 +826,19 @@ export function relatedBlogArticlesFor(entry:GuideEntry){
   .map(topic=>blogArticleByTopic(entry.locale,topic))
   .filter((a):a is NonNullable<typeof a>=>Boolean(a));
 }
+
+const topicRoleIds:Record<BlogTopicKey,readonly string[]>={
+ 'remote-social-jobs':['software-developer','product-manager','customer-success-manager','digital-marketer','project-manager','executive-assistant'],
+ 'remote-tech-data-jobs':['software-developer','data-analyst','qa-engineer','python-developer','frontend-developer','devops-engineer'],
+ 'find-freelance-projects':['fullstack-developer','webflow-developer','shopify-developer','product-designer','performance-marketer','automation-engineer'],
+ 'freelance-contracts-rates':['software-developer','data-engineer','product-manager','fractional-cfo','devops-engineer','ux-designer'],
+ 'creative-digital-freelance':['graphic-designer','copywriter','seo-specialist','social-media-manager','video-editor','brand-designer'],
+ 'open-to-work-sourcing':['product-designer','software-developer','data-analyst','product-manager','performance-marketer','recruiter'],
+};
+
+export function guidesForBlogTopic(locale:SiteLocale,topicKey:BlogTopicKey,mode:SearchMode):GuideEntry[]{
+ const ids=topicRoleIds[topicKey]??[];
+ return ids
+  .map(roleId=>guideBySlug(locale,guideSlug(roleId,mode,locale)))
+  .filter((x):x is GuideEntry=>Boolean(x));
+}

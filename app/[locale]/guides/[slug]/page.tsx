@@ -5,6 +5,7 @@ import {BrandScope} from '../../../../components/brand-mark';
 import {LanguageSwitch} from '../../../../components/language-switch';
 import {AccountMenu} from '../../../../components/account-menu';
 import {SeoPromoBanner} from '../../../../components/seo-promo-banner';
+import {CopyableQueryGrid,OutreachTemplateBox} from '../../../../components/guide-copy-widgets';
 import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
 import {cityGuidesForRole,guideAlternatesForEntry,guideBySlug,guideLocalePaths,guidePath,guideSlug,guidesUiCopy,otherModeGuidesFor,relatedBlogArticlesFor,relatedGuidesFor} from '../../../../lib/guides';
 
@@ -112,8 +113,11 @@ export default async function GuideDetailPage({params}:Props){
        {otherModes.map(alt=><a key={alt.slug} className="secondary" href={guidePath(locale,alt.slug)}>{ui.modeLabels[alt.mode]}: {alt.roleTitle}</a>)}
       </div>
       <nav className="toc-nav" aria-label="Contents">
+       {entry.city&&<a href="#local-market">{ui.localMarketHeading}</a>}
        {entry.aliases.length>0&&<a href="#aliases">{ui.aliasesHeading}</a>}
        <a href="#queries">{ui.queriesHeading}</a>
+       <a href="#example">{ui.exampleHeading}</a>
+       <a href="#template">{ui.outreachHeading}</a>
        <a href="#signals">{ui.signalsHeading}</a>
        <a href="#checklist">{ui.checklistHeading}</a>
        {cityGuides.length>0&&<a href="#cities">{ui.cityHubsHeading}</a>}
@@ -136,6 +140,36 @@ export default async function GuideDetailPage({params}:Props){
       </section>
      </div>
 
+     {entry.city&&<section id="local-market" className="guide-city-snapshot">
+      <div className="guide-city-head">
+       <h2>{ui.localMarketHeading}: {entry.city.name}</h2>
+       <span className="guide-city-tz">{entry.city.region} · {entry.city.timezone}</span>
+      </div>
+      <p className="guide-city-lead">{entry.city.marketNote}</p>
+      <div className="guide-city-grid">
+       <div className="guide-city-cell">
+        <h3>{ui.industriesLabel}</h3>
+        <div className="guide-skill-pills">
+         {entry.city.industries.map(item=><span key={item}>{item}</span>)}
+        </div>
+       </div>
+       <div className="guide-city-cell">
+        <h3>{ui.communitiesLabel}</h3>
+        <div className="guide-skill-pills">
+         {entry.city.communities.map(item=><span key={item}>{item}</span>)}
+        </div>
+       </div>
+       <div className="guide-city-cell">
+        <h3>{ui.workStyleLabel}</h3>
+        <p>{entry.city.workStyle}</p>
+       </div>
+       <div className="guide-city-cell">
+        <h3>{ui.payNoteLabel}</h3>
+        <p>{entry.city.payNote}</p>
+       </div>
+      </div>
+     </section>}
+
      {entry.aliases.length>0&&<section id="aliases" className="guide-block">
       <h2>{ui.aliasesHeading}</h2>
       <p>{ui.aliasesSub}</p>
@@ -148,9 +182,27 @@ export default async function GuideDetailPage({params}:Props){
      <section id="queries" className="guide-block">
       <h2>{ui.queriesHeading}</h2>
       <p>{ui.queriesSub}</p>
-      <div className="guide-query-grid">
-       {entry.sampleQueries.map(q=><code key={q}>{q}</code>)}
+      <CopyableQueryGrid queries={entry.sampleQueries} copyLabel={ui.copyLabel} copiedLabel={ui.copiedLabel}/>
+     </section>
+
+     <section id="example" className="guide-block">
+      <h2>{ui.exampleHeading}</h2>
+      <div className="blog-example">
+       <div className="blog-example-head">
+        <span className={'blog-source-badge source-'+entry.playbook.exampleSource}>{entry.playbook.exampleSource}</span>
+        <strong>{entry.playbook.exampleAuthor}</strong>
+       </div>
+       <blockquote>{entry.playbook.exampleSnippet}</blockquote>
       </div>
+      <div className="guide-domain-tip">
+       <strong>{ui.domainTipLabel}:</strong> {entry.playbook.domainTip}
+      </div>
+     </section>
+
+     <section id="template" className="guide-block">
+      <h2>{ui.outreachHeading}</h2>
+      <p>{ui.outreachSub}</p>
+      <OutreachTemplateBox template={entry.playbook.outreachTemplate} copyLabel={ui.copyLabel} copiedLabel={ui.copiedLabel}/>
      </section>
 
      <div id="signals" className="guide-two-col">

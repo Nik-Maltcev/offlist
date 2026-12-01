@@ -6,10 +6,12 @@ import {redditQueries} from './reddit-query.ts';
 import {threadsQueries} from './threads.ts';
 import {guideRoles,type GuideCategory,type GuideRoleSpec} from './guide-roles.ts';
 import {cityFeaturedRoleIds,guideCitiesByLocale,type GuideCitySpec} from './guide-cities.ts';
+import {categoryPlaybookFor,type CategoryPlaybook} from './guide-category-content.ts';
 import {blogArticleByTopic,type BlogTopicKey} from './blog.ts';
 
 export type {GuideCategory,GuideRoleSpec} from './guide-roles.ts';
 export type {GuideCitySpec} from './guide-cities.ts';
+export type {CategoryPlaybook} from './guide-category-content.ts';
 
 export const guideModes:readonly SearchMode[]=['jobs','freelance','hr'];
 
@@ -29,6 +31,7 @@ export type GuideEntry={
  signals:string[];
  redFlags:string[];
  checklist:string[];
+ playbook:CategoryPlaybook;
  faq:{question:string;answer:string}[];
  ctaHref:string;
  ctaLabel:string;
@@ -56,6 +59,18 @@ export type GuidesUiCopy={
  aliasesSub:string;
  queriesHeading:string;
  queriesSub:string;
+ copyLabel:string;
+ copiedLabel:string;
+ exampleHeading:string;
+ domainTipLabel:string;
+ outreachHeading:string;
+ outreachSub:string;
+ localMarketHeading:string;
+ industriesLabel:string;
+ communitiesLabel:string;
+ workStyleLabel:string;
+ payNoteLabel:string;
+ timezoneLabel:string;
  signalsHeading:string;
  redFlagsHeading:string;
  checklistHeading:string;
@@ -94,6 +109,18 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
   aliasesSub:'Hiring managers and founders rarely stick to one HR title. Offlist automatically searches these variants together:',
   queriesHeading:'Ready-to-use post search queries',
   queriesSub:'Built with Offlist’s query engine for this profession and mode:',
+  copyLabel:'Copy',
+  copiedLabel:'Copied',
+  exampleHeading:'What a real high-signal post looks like',
+  domainTipLabel:'Field tip',
+  outreachHeading:'Ready-to-send outreach template',
+  outreachSub:'Personalize the bracketed fields and reply directly to the post author while the thread is still fresh:',
+  localMarketHeading:'Local market snapshot',
+  industriesLabel:'Active hiring sectors',
+  communitiesLabel:'Local channels & communities',
+  workStyleLabel:'Remote & hybrid norms',
+  payNoteLabel:'Compensation & contracting',
+  timezoneLabel:'Time zone',
   signalsHeading:'High-signal post cues to prioritize',
   redFlagsHeading:'Noise and red flags to skip',
   checklistHeading:'Outreach checklist for better reply rates',
@@ -130,6 +157,18 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
   aliasesSub:'Teamleads nutzen selten nur einen offiziellen HR-Titel. Offlist durchsucht diese Varianten automatisch gemeinsam:',
   queriesHeading:'Fertige Suchanfragen für Beiträge',
   queriesSub:'Direkt aus der Offlist-Suchlogik für diesen Beruf und Modus:',
+  copyLabel:'Kopieren',
+  copiedLabel:'Kopiert',
+  exampleHeading:'So sieht ein starker Originalbeitrag aus',
+  domainTipLabel:'Praxis-Tipp',
+  outreachHeading:'Fertige Erstnachricht zum Kopieren',
+  outreachSub:'Passen Sie die Platzhalter kurz an und schreiben Sie dem Autor direkt, solange der Beitrag frisch ist:',
+  localMarketHeading:'Lokaler Markt-Überblick',
+  industriesLabel:'Starke Branchen vor Ort',
+  communitiesLabel:'Lokale Kanäle & Communities',
+  workStyleLabel:'Remote- & Hybrid-Praxis',
+  payNoteLabel:'Vergütung & Abrechnung',
+  timezoneLabel:'Zeitzone',
   signalsHeading:'Starke Signale mit Priorität',
   redFlagsHeading:'Rauschen & Warnsignale aussortieren',
   checklistHeading:'Checkliste für eine überzeugende Erstnachricht',
@@ -166,6 +205,18 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
   aliasesSub:'Les managers utilisent rarement un seul intitulé officiel. Offlist recherche automatiquement ces variantes ensemble :',
   queriesHeading:'Requêtes prêtes à l’emploi',
   queriesSub:'Générées par le moteur de recherche Offlist pour ce métier et ce mode :',
+  copyLabel:'Copier',
+  copiedLabel:'Copié',
+  exampleHeading:'Exemple de post à fort signal',
+  domainTipLabel:'Conseil terrain',
+  outreachHeading:'Modèle de premier message prêt à copier',
+  outreachSub:'Adaptez les éléments entre crochets et répondez directement à l’auteur pendant que le post est récent :',
+  localMarketHeading:'Aperçu du marché local',
+  industriesLabel:'Secteurs qui recrutent',
+  communitiesLabel:'Canaux & communautés locales',
+  workStyleLabel:'Télétravail & hybride',
+  payNoteLabel:'Rémunération & facturation',
+  timezoneLabel:'Fuseau horaire',
   signalsHeading:'Signaux forts à traiter en priorité',
   redFlagsHeading:'Bruit et signaux d’alerte à écarter',
   checklistHeading:'Checklist pour un premier message efficace',
@@ -202,6 +253,18 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
   aliasesSub:'Gestores raramente usam um único nome de cargo. O Offlist busca automaticamente estas variações juntas:',
   queriesHeading:'Consultas de posts prontas para usar',
   queriesSub:'Geradas pelo motor de busca do Offlist para esta profissão e modo:',
+  copyLabel:'Copiar',
+  copiedLabel:'Copiado',
+  exampleHeading:'Exemplo de post com alto sinal',
+  domainTipLabel:'Dica prática',
+  outreachHeading:'Modelo de primeira mensagem pronto para copiar',
+  outreachSub:'Personalize os trechos entre colchetes e fale direto com o autor enquanto o post ainda está quente:',
+  localMarketHeading:'Panorama do mercado local',
+  industriesLabel:'Setores que mais contratam',
+  communitiesLabel:'Canais e comunidades locais',
+  workStyleLabel:'Remoto e híbrido',
+  payNoteLabel:'Remuneração e contratação',
+  timezoneLabel:'Fuso horário',
   signalsHeading:'Sinais fortes para priorizar',
   redFlagsHeading:'Ruído e sinais de alerta para descartar',
   checklistHeading:'Checklist para uma abordagem com mais resposta',
@@ -220,7 +283,7 @@ export const guidesUiCopy:Record<SiteLocale,GuidesUiCopy>={
  },
 };
 
-const UPDATED_AT='2026-11-27';
+const UPDATED_AT='2026-12-01';
 
 export function guideSlug(roleId:string,mode:SearchMode,locale:SiteLocale,cityId?:string):string{
  const base=locale==='de'
@@ -262,6 +325,12 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
  const delivList=role.deliverables.slice(0,3).join(', ');
  const basePath=mode==='hr'?`/${locale}/for-hr`:mode==='freelance'?`/${locale}/freelance`:`/${locale}`;
  const ctaHref=`${basePath}?role=${encodeURIComponent(roleTitle)}`;
+ const playbook=categoryPlaybookFor(role.category,locale,mode,{
+  role:roleTitle,
+  skill1:role.skills[0]||roleTitle,
+  skill2:role.skills[1]||role.skills[0]||roleTitle,
+  deliverable:role.deliverables[0]||roleTitle,
+ });
 
  if(locale==='de'){
   const title=mode==='jobs'
@@ -349,7 +418,7 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
     answer:`Ja. Über den Button unten öffnen Sie Offlist bereits mit „${roleTitle}“ vorausgefüllt. Die ersten 20 passenden Beiträge sind nach der Anmeldung kostenlos.`,
    },
   ];
-  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,faq,ctaHref,ctaLabel:`„${roleTitle}“ in Offlist suchen`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
+  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,playbook,faq,ctaHref,ctaLabel:`„${roleTitle}“ in Offlist suchen`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
  }
 
  if(locale==='fr'){
@@ -438,7 +507,7 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
     answer:`Oui : le bouton ci-dessous ouvre Offlist avec « ${roleTitle} » prérempli. Les 20 premiers posts pertinents sont gratuits après connexion.`,
    },
   ];
-  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,faq,ctaHref,ctaLabel:`Rechercher « ${roleTitle} » sur Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
+  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,playbook,faq,ctaHref,ctaLabel:`Rechercher « ${roleTitle} » sur Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
  }
 
  if(locale==='pt-br'){
@@ -527,7 +596,7 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
     answer:`Sim. O botão abaixo abre o Offlist já preenchido com “${roleTitle}”. Os primeiros 20 posts compatíveis são grátis após o login.`,
    },
   ];
-  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,faq,ctaHref,ctaLabel:`Buscar “${roleTitle}” no Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
+  return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,playbook,faq,ctaHref,ctaLabel:`Buscar “${roleTitle}” no Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
  }
 
  // en-ca (default)
@@ -616,7 +685,7 @@ function buildEntry(role:GuideRoleSpec,mode:SearchMode,locale:SiteLocale):GuideE
    answer:`Yes. Click the button below to launch Offlist pre-filled with “${roleTitle}”. Your first 20 matching posts are free after sign-in.`,
   },
  ];
- return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,faq,ctaHref,ctaLabel:`Search “${roleTitle}” in Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
+ return {role,mode,locale,slug,roleTitle,title,h1,description,intro,aliases,sampleQueries,signals,redFlags,checklist,playbook,faq,ctaHref,ctaLabel:`Search “${roleTitle}” in Offlist`,updatedAt:UPDATED_AT,relatedBlogTopics:relatedTopicsFor(role.category,mode)};
 }
 
 function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
@@ -624,8 +693,11 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
  const slug=guideSlug(role.id,mode,locale,city.id);
  const basePath=mode==='hr'?`/${locale}/for-hr`:mode==='freelance'?`/${locale}/freelance`:`/${locale}`;
  const ctaHref=`${basePath}?role=${encodeURIComponent(roleTitle)}&location=${encodeURIComponent(city.name)}`;
- const cityQueries=[`"${roleTitle}" "${city.name}"`,...base.sampleQueries.slice(0,5),`"${city.name}" ${role.skills[0]}`].slice(0,8);
+ const primarySector=city.industries[0]||city.region;
+ const cityQueries=[`"${roleTitle}" "${city.name}"`,`"${city.name}" ${role.skills[0]}`,`"${roleTitle}" "${primarySector}" "${city.name}"`,...base.sampleQueries.slice(0,5)].slice(0,8);
  const cityLoc=city.region&&city.region!==city.name?`${city.name} (${city.region})`:city.name;
+ const sectorsText=city.industries.join(', ');
+ const communitiesText=city.communities.join(', ');
 
  if(locale==='de'){
   const title=mode==='jobs'
@@ -643,12 +715,28 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
    :mode==='freelance'
     ?`Direkte Freelance-Aufträge für ${roleTitle} in ${cityLoc}: Kundenanfragen auf LinkedIn und Reddit ohne Plattformgebühren.`
     :`Verfügbare ${roleTitle} in ${cityLoc} über öffentliche „Open to Work“-Beiträge auf LinkedIn und Threads finden.`;
-  const intro=`${city.marketNote} ${base.intro}`;
-  const cityFaq={
-   question:`Lohnt sich der Ortsfilter „${city.name}“ bei der Beitragssuche?`,
-   answer:`Ja — Offlist prüft „${city.name}“ direkt im Beitragstext. Wenn Sie zusätzlich deutschlandweite Remote-Beiträge sehen möchten, können Sie das Ortsfeld jederzeit leeren.`,
+  const intro=`${city.marketNote} ${city.workStyle} ${base.intro}`;
+  const citySignals=[
+   `Lokaler Fokus auf ${city.name} (${sectorsText}) sowie relevante Kanäle wie ${communitiesText}.`,
+   ...base.signals.slice(0,2),
+  ];
+  const cityPlaybook:CategoryPlaybook={
+   ...base.playbook,
+   exampleAuthor:`${base.playbook.exampleAuthor} · ${city.name}`,
+   outreachTemplate:`${base.playbook.outreachTemplate} (Verfügbar für ${city.name} / ${city.timezone}.)`,
+   domainTip:`${city.payNote} ${base.playbook.domainTip}`,
   };
-  return {...base,city,slug,title,h1,description,intro,sampleQueries:cityQueries,ctaHref,ctaLabel:`„${roleTitle}“ in ${city.name} suchen`,faq:[cityFaq,...base.faq.slice(0,2)]};
+  const cityFaqs=[
+   {
+    question:`Welche Branchen suchen ${roleTitle} in ${city.name} besonders häufig?`,
+    answer:`In ${cityLoc} kommen direkte Beiträge vor allem aus den Bereichen ${sectorsText}. ${city.workStyle} ${city.payNote}`,
+   },
+   {
+    question:`Lohnt sich der Ortsfilter „${city.name}“ bei der Beitragssuche?`,
+    answer:`Ja — Offlist prüft „${city.name}“ direkt im Beitragstext und ergänzt lokale Communities (${communitiesText}). Für deutschlandweite Remote-Beiträge können Sie das Ortsfeld jederzeit leeren.`,
+   },
+  ];
+  return {...base,city,slug,title,h1,description,intro,signals:citySignals,playbook:cityPlaybook,sampleQueries:cityQueries,ctaHref,ctaLabel:`„${roleTitle}“ in ${city.name} suchen`,faq:[...cityFaqs,base.faq[0]]};
  }
 
  if(locale==='fr'){
@@ -667,12 +755,28 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
    :mode==='freelance'
     ?`Trouvez des missions freelance ${roleTitle} à ${cityLoc} sans commission de plateforme grâce aux posts clients sur LinkedIn et Reddit.`
     :`Découvrez des ${roleTitle} disponibles à ${cityLoc} via leurs posts publics sur LinkedIn et Threads.`;
-  const intro=`${city.marketNote} ${base.intro}`;
-  const cityFaq={
-   question:`Comment fonctionne le filtre « ${city.name} » dans Offlist ?`,
-   answer:`Offlist recherche « ${city.name} » directement dans le texte des posts. Vous pouvez aussi vider le champ lieu pour élargir à toute la France en télétravail.`,
+  const intro=`${city.marketNote} ${city.workStyle} ${base.intro}`;
+  const citySignals=[
+   `Ancrage local à ${city.name} (${sectorsText}) et relais actifs dans ${communitiesText}.`,
+   ...base.signals.slice(0,2),
+  ];
+  const cityPlaybook:CategoryPlaybook={
+   ...base.playbook,
+   exampleAuthor:`${base.playbook.exampleAuthor} · ${city.name}`,
+   outreachTemplate:`${base.playbook.outreachTemplate} (Disponible sur ${city.name} / ${city.timezone}.)`,
+   domainTip:`${city.payNote} ${base.playbook.domainTip}`,
   };
-  return {...base,city,slug,title,h1,description,intro,sampleQueries:cityQueries,ctaHref,ctaLabel:`Rechercher « ${roleTitle} » à ${city.name}`,faq:[cityFaq,...base.faq.slice(0,2)]};
+  const cityFaqs=[
+   {
+    question:`Quels secteurs recrutent des ${roleTitle} à ${city.name} ?`,
+    answer:`À ${cityLoc}, les posts directs proviennent surtout des secteurs : ${sectorsText}. ${city.workStyle} ${city.payNote}`,
+   },
+   {
+    question:`Comment fonctionne le filtre « ${city.name} » dans Offlist ?`,
+    answer:`Offlist recherche « ${city.name} » directement dans le texte des posts en complément des communautés locales (${communitiesText}). Videz le champ lieu pour élargir à toute la France en télétravail.`,
+   },
+  ];
+  return {...base,city,slug,title,h1,description,intro,signals:citySignals,playbook:cityPlaybook,sampleQueries:cityQueries,ctaHref,ctaLabel:`Rechercher « ${roleTitle} » à ${city.name}`,faq:[...cityFaqs,base.faq[0]]};
  }
 
  if(locale==='pt-br'){
@@ -691,12 +795,28 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
    :mode==='freelance'
     ?`Projetos freelancer de ${roleTitle} em ${cityLoc} direto com clientes e agências no LinkedIn e Reddit.`
     :`Localize ${roleTitle} disponíveis em ${cityLoc} em posts públicos do LinkedIn e Threads.`;
-  const intro=`${city.marketNote} ${base.intro}`;
-  const cityFaq={
-   question:`Como usar o filtro de local “${city.name}” no Offlist?`,
-   answer:`O Offlist verifica “${city.name}” diretamente no texto do post. Para ver também vagas 100% remotas em todo o Brasil ou no exterior, basta limpar o campo de local.`,
+  const intro=`${city.marketNote} ${city.workStyle} ${base.intro}`;
+  const citySignals=[
+   `Demanda local em ${city.name} (${sectorsText}) e movimentação frequente em ${communitiesText}.`,
+   ...base.signals.slice(0,2),
+  ];
+  const cityPlaybook:CategoryPlaybook={
+   ...base.playbook,
+   exampleAuthor:`${base.playbook.exampleAuthor} · ${city.name}`,
+   outreachTemplate:`${base.playbook.outreachTemplate} (Disponível em ${city.name} / ${city.timezone}.)`,
+   domainTip:`${city.payNote} ${base.playbook.domainTip}`,
   };
-  return {...base,city,slug,title,h1,description,intro,sampleQueries:cityQueries,ctaHref,ctaLabel:`Buscar “${roleTitle}” em ${city.name}`,faq:[cityFaq,...base.faq.slice(0,2)]};
+  const cityFaqs=[
+   {
+    question:`Quais setores mais contratam ${roleTitle} em ${city.name}?`,
+    answer:`Em ${cityLoc}, os posts diretos se concentram em ${sectorsText}. ${city.workStyle} ${city.payNote}`,
+   },
+   {
+    question:`Como usar o filtro de local “${city.name}” no Offlist?`,
+    answer:`O Offlist verifica “${city.name}” diretamente no texto do post, além dos canais locais (${communitiesText}). Para ver também vagas 100% remotas no Brasil ou exterior, limpe o campo de local.`,
+   },
+  ];
+  return {...base,city,slug,title,h1,description,intro,signals:citySignals,playbook:cityPlaybook,sampleQueries:cityQueries,ctaHref,ctaLabel:`Buscar “${roleTitle}” em ${city.name}`,faq:[...cityFaqs,base.faq[0]]};
  }
 
  // en-ca
@@ -715,12 +835,28 @@ function buildCityEntry(base:GuideEntry,city:GuideCitySpec):GuideEntry{
   :mode==='freelance'
    ?`Discover direct freelance ${roleTitle} briefs from teams and agencies in ${city.name}, ${city.region} without crowded bidding marketplaces.`
    :`Find ${roleTitle} candidates in ${city.name}, ${city.region} publicly sharing availability on LinkedIn and Threads.`;
- const intro=`${city.marketNote} ${base.intro}`;
- const cityFaq={
-  question:`How does the “${city.name}” location filter work in Offlist?`,
-  answer:`Offlist matches “${city.name}” directly inside the post text rather than relying on outdated profile locations. Clear the location field anytime to widen to all of Canada.`,
+ const intro=`${city.marketNote} ${city.workStyle} ${base.intro}`;
+ const citySignals=[
+  `Local ${city.name} hiring momentum across ${sectorsText}, plus active threads in ${communitiesText}.`,
+  ...base.signals.slice(0,2),
+ ];
+ const cityPlaybook:CategoryPlaybook={
+  ...base.playbook,
+  exampleAuthor:`${base.playbook.exampleAuthor} · ${city.name}`,
+  outreachTemplate:`${base.playbook.outreachTemplate} (Aligned with ${city.name} / ${city.timezone}.)`,
+  domainTip:`${city.payNote} ${base.playbook.domainTip}`,
  };
- return {...base,city,slug,title,h1,description,intro,sampleQueries:cityQueries,ctaHref,ctaLabel:`Search “${roleTitle}” in ${city.name}`,faq:[cityFaq,...base.faq.slice(0,2)]};
+ const cityFaqs=[
+  {
+   question:`Which sectors actively hire ${roleTitle} talent in ${city.name}?`,
+   answer:`In ${city.name}, ${city.region}, direct social hiring posts frequently come from ${sectorsText}. ${city.workStyle} ${city.payNote}`,
+  },
+  {
+   question:`How does the “${city.name}” location filter work in Offlist?`,
+   answer:`Offlist matches “${city.name}” directly inside the post text alongside local communities (${communitiesText}). Clear the location field anytime to widen to all of Canada.`,
+  },
+ ];
+ return {...base,city,slug,title,h1,description,intro,signals:citySignals,playbook:cityPlaybook,sampleQueries:cityQueries,ctaHref,ctaLabel:`Search “${roleTitle}” in ${city.name}`,faq:[...cityFaqs,base.faq[0]]};
 }
 
 const featuredCityRoleSet=new Set(cityFeaturedRoleIds);

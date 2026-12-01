@@ -29,10 +29,17 @@ test('guides catalog generates 150 base roles + 45x6 city hubs across 3 modes an
    assert.ok(entry.signals.length>=3,`missing signals for ${entry.slug}`);
    assert.ok(entry.redFlags.length>=3,`missing red flags for ${entry.slug}`);
    assert.ok(entry.checklist.length>=3,`missing checklist for ${entry.slug}`);
+   assert.ok(entry.playbook.exampleSnippet.length>=30,`missing example snippet for ${entry.slug}`);
+   assert.ok(entry.playbook.outreachTemplate.length>=40,`missing outreach template for ${entry.slug}`);
+   assert.ok(entry.playbook.domainTip.length>=25,`missing domain tip for ${entry.slug}`);
    assert.ok(entry.faq.length>=3,`missing FAQ for ${entry.slug}`);
    assert.ok(entry.ctaHref.startsWith('/'+locale)&&entry.ctaHref.includes('?role='),`invalid CTA href: ${entry.ctaHref}`);
    if(entry.city){
     assert.ok(entry.ctaHref.includes('&location='),`city guide CTA should include location: ${entry.ctaHref}`);
+    assert.ok(entry.city.industries.length>=3,`city industries missing for ${entry.slug}`);
+    assert.ok(entry.city.communities.length>=2,`city communities missing for ${entry.slug}`);
+    assert.ok(entry.city.workStyle.length>=20,`city workStyle missing for ${entry.slug}`);
+    assert.ok(entry.city.payNote.length>=20,`city payNote missing for ${entry.slug}`);
     const alts=guideAlternatesForEntry(entry);
     assert.equal(Object.keys(alts).length,1,'city guides should have self-canonical locale hreflang');
    }

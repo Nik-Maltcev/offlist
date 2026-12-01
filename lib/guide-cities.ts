@@ -6,6 +6,10 @@ export type GuideCitySpec = {
  region: string;
  timezone: string;
  marketNote: string;
+ industries: string[];
+ communities: string[];
+ workStyle: string;
+ payNote: string;
 };
 
 export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> = {
@@ -16,6 +20,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Ontario',
    timezone: 'EST / EDT',
    marketNote: 'Canada’s largest hub for fintech, enterprise SaaS, and agencies — many hiring managers post hybrid GTA and Canada-wide remote openings directly on LinkedIn.',
+   industries: ['Fintech & Banking Tech', 'B2B SaaS', 'Digital Agencies', 'Enterprise AI'],
+   communities: ['r/torontoJobs', 'r/cscareerquestionsCAD', 'Toronto Tech LinkedIn'],
+   workStyle: 'Mix of 2–3 day downtown/GTA hybrid roles and Canada-wide remote positions with Eastern time overlap.',
+   payNote: 'Most permanent roles quote CAD T4 salaries; independent contracts bill hourly/daily CAD or USD via sole prop or Corp-to-Corp.',
   },
   {
    id: 'vancouver',
@@ -23,6 +31,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'British Columbia',
    timezone: 'PST / PDT',
    marketNote: 'Strong West Coast ecosystem for SaaS, gaming, e-commerce, and creative studios, with frequent overlap for US Pacific remote teams.',
+   industries: ['E-commerce & Shopify Ecosystem', 'Gaming & VFX', 'Climate & CleanTech', 'SaaS'],
+   communities: ['r/vancouverjobs', 'r/cscareerquestionsCAD', 'BC Tech LinkedIn'],
+   workStyle: 'High share of remote-first roles aligned with PST/US West Coast startups alongside downtown Vancouver hybrid teams.',
+   payNote: 'Competitive CAD compensation plus strong access to US West Coast remote roles via Canadian EOR or contractor invoicing.',
   },
   {
    id: 'montreal',
@@ -30,6 +42,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Quebec',
    timezone: 'EST / EDT',
    marketNote: 'Major center for AI, software engineering, gaming, and design — bilingual English/French hiring posts are common alongside English-only remote roles.',
+   industries: ['AI & Machine Learning', 'Video Games & 3D', 'Creative Studios', 'Enterprise SaaS'],
+   communities: ['r/montreal', 'r/cscareerquestionsCAD', 'Montréal Tech LinkedIn'],
+   workStyle: 'Bilingual French/English teams are common locally; many AI and software studios also hire English-speaking remote talent.',
+   payNote: 'Permanent T4 roles and incorporated freelance contracts (often 6–12 month extensions in tech and design).',
   },
   {
    id: 'calgary',
@@ -37,6 +53,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Alberta',
    timezone: 'MST / MDT',
    marketNote: 'Fast-growing tech, energy-tech, and B2B operations hub where startups and mid-market teams actively recruit locally and across Western Canada.',
+   industries: ['EnergyTech & CleanTech', 'FinTech', 'Logistics & B2B SaaS', 'Industrial Data'],
+   communities: ['r/Calgary', 'r/CanadaJobs', 'Calgary Tech LinkedIn'],
+   workStyle: 'Growing startup ecosystem with pragmatic hybrid policies and Mountain Time overlap for both East and West Coast teams.',
+   payNote: 'Strong CAD salaries with lower provincial tax burden and active B2B contracting market.',
   },
   {
    id: 'ottawa',
@@ -44,6 +64,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Ontario',
    timezone: 'EST / EDT',
    marketNote: 'Established software, cybersecurity, telecom, and SaaS corridor with steady demand for engineering, data, and product roles.',
+   industries: ['Cybersecurity & Telecom', 'Enterprise SaaS', 'GovTech', 'Embedded & Cloud'],
+   communities: ['r/ottawa', 'r/CanadaJobs', 'Kanata North & Ottawa LinkedIn'],
+   workStyle: 'Blend of remote-first SaaS companies and hybrid security/public-sector contractors (note clearance requirements where stated).',
+   payNote: 'Stable CAD salaries and long-term technical consulting contracts.',
   },
   {
    id: 'edmonton',
@@ -51,6 +75,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Alberta',
    timezone: 'MST / MDT',
    marketNote: 'Active AI research, health-tech, and engineering community with growing remote-friendly product and operations teams.',
+   industries: ['AI Research & Applied ML', 'HealthTech', 'AgTech', 'Software Services'],
+   communities: ['r/Edmonton', 'r/CanadaJobs', 'Edmonton Tech LinkedIn'],
+   workStyle: 'Tight-knit tech community where founder and engineering-lead referrals on LinkedIn carry high weight.',
+   payNote: 'CAD full-time and project contracts, plus remote North American roles.',
   },
  ],
  de: [
@@ -60,6 +88,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Berlin',
    timezone: 'CET / CEST',
    marketNote: 'Deutschlands größtes Startup- und Scale-up-Ökosystem — viele Teams posten Stellen und Freelance-Aufträge auf Englisch und Deutsch direkt im LinkedIn-Feed.',
+   industries: ['Startups & Scale-ups', 'FinTech', 'AI & SaaS', 'E-Commerce'],
+   communities: ['r/berlin', 'r/arbeitsleben', 'r/de_EDV'],
+   workStyle: 'Sehr hoher Anteil englischsprachiger und remote-freundlicher Teams; direkte Ansprache von Gründern und Teamleads ist Standard.',
+   payNote: 'EUR-Festgehälter (häufig inkl. VSOP in Startups) sowie starke Nachfrage nach Freelancern auf Tagessatz-/Stundensatzbasis.',
   },
   {
    id: 'munich',
@@ -67,6 +99,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Bayern',
    timezone: 'CET / CEST',
    marketNote: 'Starker Standort für B2B-SaaS, Industrie-Tech, Beratung und Konzerne mit hoher Nachfrage nach IT-, Daten- und Produktrollen.',
+   industries: ['B2B SaaS & DeepTech', 'Automotive & Mobility', 'Enterprise IT', 'Beratung'],
+   communities: ['r/Munich', 'r/arbeitsleben', 'r/de_EDV'],
+   workStyle: 'Mischung aus 2–3 Tagen Hybrid und deutschlandweitem Remote; sowohl Deutsch als auch Englisch stark gefragt.',
+   payNote: 'Überdurchschnittliche EUR-Gehälter und hohe Freelance-Stundensätze im Enterprise- und Tech-Umfeld.',
   },
   {
    id: 'hamburg',
@@ -74,6 +110,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Hamburg',
    timezone: 'CET / CEST',
    marketNote: 'Zentrum für E-Commerce, Medien, Digitalagenturen und Logistik-Tech — ideal für Marketing-, Design-, Produkt- und Entwickler-Beiträge.',
+   industries: ['E-Commerce & Retail', 'Medien & Digitalagenturen', 'Logistik-Tech', 'Gaming'],
+   communities: ['r/hamburg', 'r/arbeitsleben', 'r/de_EDV'],
+   workStyle: 'Viele Agenturen und Produktteams suchen kurzfristige Freelance-Unterstützung sowie hybride oder remote Festanstellungen.',
+   payNote: 'EUR-Gehälter und projektbasierte Agentur-Retainer mit klarer Abrechnung auf Rechnung.',
   },
   {
    id: 'frankfurt',
@@ -81,6 +121,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Hessen',
    timezone: 'CET / CEST',
    marketNote: 'Führender Finanz-, FinTech- und Enterprise-Standort mit starker Nachfrage nach Data, Security, Cloud, Finance und Compliance.',
+   industries: ['FinTech & Banking', 'Cloud & Security', 'Compliance & Recht', 'Enterprise Data'],
+   communities: ['r/frankfurt', 'r/Finanzen', 'r/arbeitsleben'],
+   workStyle: 'Oft hybride Enterprise-Strukturen kombiniert mit 100 %-Remote-Spezialistenrollen in FinTechs.',
+   payNote: 'Hohe EUR-Vergütung und langfristige Projektverträge im Finanz- und RegTech-Sektor.',
   },
   {
    id: 'cologne',
@@ -88,6 +132,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Nordrhein-Westfalen',
    timezone: 'CET / CEST',
    marketNote: 'Lebendiger Markt für Medien, Agenturen, E-Commerce und Mittelstands-Digitalisierung im Rheinland.',
+   industries: ['Medien & Content', 'E-Commerce', 'Digitalagenturen', 'Mittelstands-IT'],
+   communities: ['r/cologne', 'r/arbeitsleben', 'r/de_EDV'],
+   workStyle: 'Pragmatische Remote- und Hybrid-Modelle; deutschsprachige Kommunikation im Mittelstand oft ein großer Pluspunkt.',
+   payNote: 'Solide EUR-Gehälter sowie kontinuierliche Freelance-Nachfrage bei Agenturen und E-Commerce-Marken.',
   },
   {
    id: 'stuttgart',
@@ -95,6 +143,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Baden-Württemberg',
    timezone: 'CET / CEST',
    marketNote: 'Starkes Umfeld für Engineering, Embedded/Software, Industrie-Digitalisierung und B2B-IT-Projekte.',
+   industries: ['Industrie-Tech & IoT', 'Embedded & Software', 'B2B-IT', 'Automatisierung'],
+   communities: ['r/stuttgart', 'r/arbeitsleben', 'r/de_EDV'],
+   workStyle: 'Kombination aus Mittelstand, Konzern-Zulieferern und spezialisierten Software-Teams mit wachsendem Remote-Anteil.',
+   payNote: 'Attraktive EUR-Vergütung und langfristige IT-/Engineering-Mandate.',
   },
  ],
  fr: [
@@ -104,6 +156,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Île-de-France',
    timezone: 'CET / CEST',
    marketNote: 'Premier pôle français pour les scale-ups, fintechs, agences et grands comptes — de nombreux managers publient leurs besoins hybrides ou full remote sur LinkedIn.',
+   industries: ['Scale-ups & French Tech', 'FinTech & InsurTech', 'Luxe Digital & Agences', 'SaaS B2B'],
+   communities: ['r/developpeurs', 'r/vosfinances', 'r/paris'],
+   workStyle: 'Forte proportion de postes hybrides (2–3 j/sem.) et de missions full remote pilotées depuis Paris.',
+   payNote: 'Salaires CDI EUR et TJM freelance les plus élevés de France (micro-entreprise, SASU ou portage salarial).',
   },
   {
    id: 'lyon',
@@ -111,6 +167,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Auvergne-Rhône-Alpes',
    timezone: 'CET / CEST',
    marketNote: 'Écosystème très actif en SaaS B2B, industrie digitale, e-commerce et conseil, avec une forte dynamique de missions freelance et CDI.',
+   industries: ['SaaS B2B', 'Industrie Digitale & HealthTech', 'E-commerce', 'Conseil IT'],
+   communities: ['r/Lyon', 'r/developpeurs', 'r/vosfinances'],
+   workStyle: 'Équilibre entre postes hybrides locaux et équipes full remote ouvertes sur toute la France.',
+   payNote: 'Rémunérations EUR compétitives et forte demande de missions freelance de 3 à 6 mois.',
   },
   {
    id: 'toulouse',
@@ -118,6 +178,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Occitanie',
    timezone: 'CET / CEST',
    marketNote: 'Pôle majeur d’ingénierie, data, cybersécurité et tech embarquée, avec de nombreuses équipes ouvertes au télétravail.',
+   industries: ['Aérospatial & Systèmes Embarqués', 'Data & IA', 'Cybersécurité', 'Éditeurs Logiciels'],
+   communities: ['r/toulouse', 'r/developpeurs', 'r/vosfinances'],
+   workStyle: 'Culture technique forte ; les posts directs de Lead Tech et CTO sur LinkedIn contournent souvent les ESN.',
+   payNote: 'CDI techniques EUR et contrats freelance longue durée en ingénierie et data.',
   },
   {
    id: 'bordeaux',
@@ -125,13 +189,21 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Nouvelle-Aquitaine',
    timezone: 'CET / CEST',
    marketNote: 'Hub attractif pour les équipes produit, design, marketing digital et développeurs en télétravail ou hybride.',
+   industries: ['E-commerce & WineTech', 'Produit & Design', 'Marketing Digital', 'Jeux Vidéo'],
+   communities: ['r/bordeaux', 'r/developpeurs', 'r/vosfinances'],
+   workStyle: 'Très forte culture remote-friendly et agences digitales cherchant des renforts freelance réactifs.',
+   payNote: 'Salaires EUR attractifs et nombreuses missions freelance facturées au TJM ou au forfait.',
   },
   {
    id: 'nantes',
    name: 'Nantes',
    region: 'Pays de la Loire',
    timezone: 'CET / CEST',
-   marketNote: 'Ville tech dynamique reconnue pour ses éditeurs SaaS, ESN modernes, agences web et collectifs freelance.',
+   marketNote: 'Ville tech dynamique reconnue pour ses éditeurs SaaS, agences web et collectifs freelance.',
+   industries: ['Éditeurs SaaS', 'Agences Web & Produit', 'Retail Tech', 'Collectifs Freelance'],
+   communities: ['r/Nantes', 'r/developpeurs', 'r/vosfinances'],
+   workStyle: 'Écosystème collaboratif où les recommandations directes et posts LinkedIn convertissent très vite.',
+   payNote: 'CDI EUR et missions freelance régulières auprès de PME tech et agences.',
   },
   {
    id: 'lille',
@@ -139,6 +211,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'Hauts-de-France',
    timezone: 'CET / CEST',
    marketNote: 'Grand bassin e-commerce, retail tech, data et marketing digital avec une forte demande en recrutement direct.',
+   industries: ['Retail Tech & E-commerce', 'Data & BI', 'Performance Marketing', 'Cloud & DevOps'],
+   communities: ['r/Lille', 'r/developpeurs', 'r/vosfinances'],
+   workStyle: 'Mélange de grands groupes retail en transformation digitale, scale-ups et postes hybrides/remote.',
+   payNote: 'CDI EUR et missions longues en data, e-commerce et développement.',
   },
  ],
  'pt-br': [
@@ -148,6 +224,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'SP',
    timezone: 'BRT (UTC-3)',
    marketNote: 'Maior polo de tecnologia, fintechs, agências e startups do Brasil — grande parte dos gestores publica vagas híbridas e 100% remotas primeiro no LinkedIn.',
+   industries: ['Fintechs & Bancos Digitais', 'Startups SaaS', 'Agências de Performance', 'E-commerce'],
+   communities: ['r/brdev', 'r/conselhodecarreira', 'r/VagasArrombadas'],
+   workStyle: 'Combinação de vagas híbridas em SP com grande volume de posições 100% remotas para todo o Brasil e exterior.',
+   payNote: 'Maiores faixas CLT e PJ em BRL do país, além de forte acesso a contratos remotos em USD.',
   },
   {
    id: 'rio-de-janeiro',
@@ -155,6 +235,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'RJ',
    timezone: 'BRT (UTC-3)',
    marketNote: 'Mercado forte em mídia, energia, SaaS, produto e agências digitais, com boa oferta de vagas remotas e projetos PJ.',
+   industries: ['Mídia & Conteúdo', 'Energia & Tech', 'SaaS & Produto', 'Agências Criativas'],
+   communities: ['r/brdev', 'r/riodejaneiro', 'r/conselhodecarreira'],
+   workStyle: 'Forte presença de times remotos e projetos criativos/digitais sob demanda em PJ.',
+   payNote: 'Contratação CLT e PJ em BRL, além de freelas recorrentes em design, vídeo e marketing.',
   },
   {
    id: 'belo-horizonte',
@@ -162,6 +246,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'MG',
    timezone: 'BRT (UTC-3)',
    marketNote: 'Um dos principais ecossistemas de startups SaaS, engenharia de software e dados do país (San Pedro Valley).',
+   industries: ['SaaS B2B (San Pedro Valley)', 'Engenharia de Software', 'Dados & IA', 'EdTech'],
+   communities: ['r/brdev', 'r/BeloHorizonte', 'r/conselhodecarreira'],
+   workStyle: 'Cultura de produto muito forte e alta abertura para trabalho 100% remoto.',
+   payNote: 'Vagas CLT/PJ competitivas e boa conexão com startups internacionais pagando em dólar.',
   },
   {
    id: 'curitiba',
@@ -169,6 +257,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'PR',
    timezone: 'BRT (UTC-3)',
    marketNote: 'Polo consolidado em tecnologia, fintechs, design, QA e operações remotas com empresas brasileiras e internacionais.',
+   industries: ['Fintechs & Pagamentos', 'Design & Produto', 'QA & Engenharia', 'Consultorias Globais'],
+   communities: ['r/brdev', 'r/curitiba', 'r/conselhodecarreira'],
+   workStyle: 'Muitas empresas de tecnologia com modelo remote-first e times bilíngues atendendo EUA/Europa.',
+   payNote: 'CLT/PJ em BRL e forte demanda por contractors PJ atuando para fora do Brasil.',
   },
   {
    id: 'florianopolis',
@@ -176,6 +268,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'SC',
    timezone: 'BRT (UTC-3)',
    marketNote: 'Referência nacional em SaaS B2B, marketing digital, produto e desenvolvimento, com cultura forte de trabalho remoto.',
+   industries: ['SaaS B2B & MarTech', 'Marketing Digital & Growth', 'Produto & UX', 'Desenvolvimento Web'],
+   communities: ['r/brdev', 'r/florianopolis', 'r/conselhodecarreira'],
+   workStyle: 'Um dos ecossistemas mais remote-first do Brasil, com gestores muito ativos no LinkedIn.',
+   payNote: 'Forte cultura PJ/CLT em SaaS e pacotes mensais recorrentes para freelancers digitais.',
   },
   {
    id: 'porto-alegre',
@@ -183,6 +279,10 @@ export const guideCitiesByLocale: Record<SiteLocale, readonly GuideCitySpec[]> =
    region: 'RS',
    timezone: 'BRT (UTC-3)',
    marketNote: 'Ecossistema maduro em engenharia de software, consultoria de TI, dados e agências de performance.',
+   industries: ['Consultoria de TI & Software', 'Dados & BI', 'E-commerce', 'Agências Digitais'],
+   communities: ['r/brdev', 'r/portoalegre', 'r/conselhodecarreira'],
+   workStyle: 'Forte base técnica com vagas híbridas locais e times distribuídos atendendo clientes no Brasil e exterior.',
+   payNote: 'Contratos CLT/PJ estáveis e oportunidades internacionais em USD/EUR.',
   },
  ],
 };

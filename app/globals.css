@@ -1477,3 +1477,150 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
  color:#94a3b8;
  margin-left:8px;
 }
+
+/* --- GUIDE COPYABLE QUERIES, OUTREACH TEMPLATE & CITY SNAPSHOT --- */
+.guide-query-item{
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:8px;
+ padding:10px 12px;
+ background:#f8fafc;
+ border:1px solid #d0d5dd;
+ border-radius:2px;
+}
+.guide-query-item code{
+ display:block;
+ padding:0;
+ background:transparent;
+ border:0;
+ font-family:var(--font-mono);
+ font-size:12px;
+ line-height:1.5;
+ color:#111315;
+ overflow-wrap:anywhere;
+ flex:1;
+}
+.guide-copy-btn{
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ flex:none;
+ padding:4px 8px;
+ background:#ffffff;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ font-size:11px;
+ font-weight:600;
+ color:#334155;
+ cursor:pointer;
+ transition:border-color .12s,color .12s,background .12s;
+}
+.guide-copy-btn:hover{border-color:#1d4ed8;color:#1d4ed8;background:#eff6ff}
+
+.guide-domain-tip{
+ margin-top:12px;
+ padding:12px 14px;
+ background:#eff6ff;
+ border-left:3px solid #1d4ed8;
+ border-radius:2px;
+ font-size:13px;
+ line-height:1.6;
+ color:#1e293b;
+}
+.guide-domain-tip strong{color:#1d4ed8}
+
+.guide-template-box{
+ padding:16px 18px;
+ background:#f8fafc;
+ border:1px solid #c6ccd6;
+ border-radius:2px;
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ align-items:flex-start;
+}
+.guide-template-box blockquote{
+ margin:0;
+ font-size:13.5px;
+ line-height:1.65;
+ color:#111315;
+ white-space:pre-wrap;
+}
+.guide-template-copy{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ border-radius:2px;
+ font-size:12.5px;
+ font-weight:600;
+}
+
+.guide-city-snapshot{
+ margin-bottom:26px;
+ padding:20px 22px;
+ background:#ffffff;
+ border:1px solid #c6ccd6;
+ border-top:3px solid #1d4ed8;
+ border-radius:2px;
+}
+.guide-city-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ flex-wrap:wrap;
+ margin-bottom:10px;
+}
+.guide-city-head h2{
+ font-size:19px;
+ color:#111315;
+ margin:0;
+ letter-spacing:-.3px;
+}
+.guide-city-tz{
+ font-family:var(--font-mono);
+ font-size:11px;
+ font-weight:600;
+ color:#1d4ed8;
+ background:#eff6ff;
+ border:1px solid #bfdbfe;
+ border-radius:2px;
+ padding:3px 8px;
+}
+.guide-city-lead{
+ font-size:13.5px;
+ line-height:1.65;
+ color:#334155;
+ margin:0 0 16px;
+}
+.guide-city-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.guide-city-cell{
+ padding:12px 14px;
+ background:#f8fafc;
+ border:1px solid #e2e8f0;
+ border-radius:2px;
+}
+.guide-city-cell h3{
+ font-family:var(--font-mono);
+ font-size:11px;
+ font-weight:600;
+ text-transform:uppercase;
+ letter-spacing:.5px;
+ color:#475569;
+ margin:0 0 8px;
+}
+.guide-city-cell p{
+ font-size:12.5px;
+ line-height:1.6;
+ color:#334155;
+ margin:0;
+}
+.guide-city-cell .guide-skill-pills{margin-bottom:0}
+@media(max-width:850px){
+ .guide-city-grid{grid-template-columns:1fr}
+}

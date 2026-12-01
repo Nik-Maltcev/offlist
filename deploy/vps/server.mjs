@@ -16,7 +16,7 @@ const index=modules.findIndex(m=>m.path===path.join(server,'index.js'));if(index
 modules.unshift(...modules.splice(index,1));
 const state=path.resolve(process.env.POST_RADAR_STATE??path.join(root,'.sites-runtime/vps-data'));
 await mkdir(state,{recursive:true});
-const keys=['APIFY_TOKEN','DEEPSEEK_API_KEY','FULLENRICH_API_KEY','REDDIT_CLIENT_ID','REDDIT_CLIENT_SECRET','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET','PAYPAL_ENV','PAYPAL_PAYMENTS_ENABLED','PAYPAL_MONTH_PLAN_ID','PAYPAL_MONTH_PLAN_ID_HR','RESEND_API_KEY','RESEND_FROM','DIGEST_SECRET','GA_MEASUREMENT_ID','TAWK_TO_SRC','TAWK_TO_SRC_DE','TAWK_TO_SRC_FR','TAWK_TO_SRC_PTBR'];
+const keys=['APIFY_TOKEN','DEEPSEEK_API_KEY','FULLENRICH_API_KEY','REDDIT_CLIENT_ID','REDDIT_CLIENT_SECRET','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET','PAYPAL_ENV','PAYPAL_PAYMENTS_ENABLED','PAYPAL_MONTH_PLAN_ID','PAYPAL_MONTH_PLAN_ID_HR','RESEND_API_KEY','RESEND_FROM','DIGEST_SECRET','GA_MEASUREMENT_ID','CLARITY_PROJECT_ID','TAWK_TO_SRC','TAWK_TO_SRC_DE','TAWK_TO_SRC_FR','TAWK_TO_SRC_PTBR'];
 const bindings=Object.fromEntries(keys.filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
 const mf=new Miniflare({host:'127.0.0.1',port:Number(process.env.PORT??8787),inspectorPort:undefined,logRequests:false,modules,modulesRoot:server,
  compatibilityDate:'2026-05-15',compatibilityFlags:['nodejs_compat'],bindings,

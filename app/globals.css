@@ -1382,3 +1382,98 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 }
 .blog-table tbody tr:last-child th,.blog-table tbody tr:last-child td{border-bottom:0}
 .blog-table tbody td:first-of-type{color:#111315;font-weight:500;background:#eff6ff66}
+
+/* --- SEO 30% PROMO BANNER --- */
+.seo-promo-banner{
+ margin:22px 0;
+ padding:20px 24px;
+ background:linear-gradient(135deg,#111315 0%,#1e293b 100%);
+ border:1px solid #1d4ed8;
+ border-radius:2px;
+ color:#f8fafc;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:20px;
+ flex-wrap:wrap;
+}
+.seo-promo-copy{max-width:580px}
+.seo-promo-badge{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ font-family:var(--font-mono);
+ font-size:11px;
+ font-weight:600;
+ letter-spacing:.4px;
+ text-transform:uppercase;
+ padding:4px 9px;
+ border-radius:2px;
+ background:#1d4ed8;
+ color:#ffffff;
+ margin-bottom:10px;
+}
+.seo-promo-copy strong{
+ display:block;
+ font-family:var(--font-display);
+ font-size:20px;
+ line-height:1.25;
+ letter-spacing:-.4px;
+ color:#ffffff;
+ margin-bottom:6px;
+}
+.seo-promo-copy p{
+ font-size:13.5px;
+ line-height:1.6;
+ color:#cbd5e1;
+ margin:0 0 6px;
+}
+.seo-promo-copy small{
+ font-size:11.5px;
+ color:#94a3b8;
+}
+.seo-promo-actions{
+ display:flex;
+ flex-direction:column;
+ gap:10px;
+ min-width:220px;
+}
+.seo-promo-code{
+ display:inline-flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ padding:10px 14px;
+ background:#0f172a;
+ border:1px dashed #60a5fa;
+ border-radius:2px;
+ color:#ffffff;
+ font-family:var(--font-mono);
+ font-size:14px;
+ font-weight:700;
+ letter-spacing:1px;
+ transition:border-color .12s,background .12s;
+}
+.seo-promo-code:hover{background:#1e293b;border-color:#93c5fd}
+.seo-promo-code em{
+ font-style:normal;
+ font-family:var(--font-body);
+ font-size:11px;
+ font-weight:500;
+ letter-spacing:0;
+ color:#93c5fd;
+}
+.seo-promo-cta{
+ background:#ff4d00!important;
+ color:#ffffff!important;
+ border-radius:2px!important;
+ gap:8px!important;
+ justify-content:center;
+}
+.seo-promo-cta:hover{background:#e64500!important}
+.promo-strike{
+ font-size:15px;
+ font-weight:400;
+ color:#94a3b8;
+ margin-left:8px;
+}

@@ -4,6 +4,7 @@ import {billingEnabled,createPassCheckout,passOrderMatches,paypalRequest,capture
 import {isSearchMode} from '../../../../lib/freelance';
 import {durationMs} from '../../../../lib/plans';
 import {isSiteLocale,siteOrigin} from '../../../../lib/locales';
+import {isSeoPromoCode,PROMO_ORDER_SOURCE,SEO_PROMO_CODE} from '../../../../lib/promo';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(request:Request){
@@ -21,10 +22,12 @@ export async function POST(request:Request){
    const mode=isSearchMode(b.mode)?b.mode:'jobs';
    const locale=isSiteLocale(b.locale)?b.locale:'en-ca';
    const searchId=typeof b.searchId==='string'?b.searchId.trim().slice(0,100):'';
+   const wantsPromo=isSeoPromoCode(b.promo);
+   const applyPromo=wantsPromo&&!(await store.hasPaidHistory(user.userId));
    const passId=crypto.randomUUID();
-   const order=await createPassCheckout(passId,user.userId,'week',role,siteOrigin,locale,searchId||undefined,mode);
-   await store.createPending({id:passId,userId:user.userId,plan:'week',mode,roleScope:[role],source:'paypal_order',referenceId:order.id});
-   return json({url:order.url,passId});
+   const order=await createPassCheckout(passId,user.userId,'week',role,siteOrigin,locale,searchId||undefined,mode,applyPromo?SEO_PROMO_CODE:undefined);
+   await store.createPending({id:passId,userId:user.userId,plan:'week',mode,roleScope:[role],source:applyPromo?PROMO_ORDER_SOURCE:'paypal_order',referenceId:order.id});
+   return json({url:order.url,passId,promoApplied:applyPromo});
   }
   if(action==='confirm'){
    const passId=typeof b.passId==='string'?b.passId.slice(0,100):'';if(!passId)return json({error:'Некорректный запрос.'},400);
@@ -32,7 +35,8 @@ export async function POST(request:Request){
    if(grant.status==='active'&&grant.expires_at>Date.now())return json({active:true,plan:grant.plan,expiresAt:grant.expires_at});
    let order=await paypalRequest('/'+encodeURIComponent(grant.reference_id));
    if(order.status==='APPROVED'){try{order=await capturePaypalOrder(grant.reference_id);}catch{order=await paypalRequest('/'+encodeURIComponent(grant.reference_id));}}
-   if(!passOrderMatches(order,passId,user.userId,grant.plan,isSearchMode(grant.mode)?grant.mode:'jobs'))return json({active:false});
+   const promoForGrant=grant.source===PROMO_ORDER_SOURCE?SEO_PROMO_CODE:undefined;
+   if(!passOrderMatches(order,passId,user.userId,grant.plan,isSearchMode(grant.mode)?grant.mode:'jobs',promoForGrant))return json({active:false});
    const now=Date.now();await store.activate(passId,now,now+durationMs(grant.plan));
    return json({active:true,plan:grant.plan,expiresAt:now+durationMs(grant.plan)});
   }

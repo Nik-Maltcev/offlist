@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight} from 'lucide-react';
 import {BrandScope} from '../../../../components/brand-mark';
 import {LanguageSwitch} from '../../../../components/language-switch';
 import {AccountMenu} from '../../../../components/account-menu';
+import {SeoPromoBanner} from '../../../../components/seo-promo-banner';
 import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
 import {blogArticleAlternates,blogArticleBySlug,blogArticlesForLocale,blogLocalePaths,blogUiCopy} from '../../../../lib/blog';
 import {guidePath,guidesForBlogTopic,guidesUiCopy} from '../../../../lib/guides';
@@ -153,6 +154,8 @@ export default async function BlogArticlePage({params}:Props){
        </div>}
       </section>)}
      </div>
+
+     <SeoPromoBanner locale={locale} href={article.cta.href}/>
 
      <section className="blog-cta" aria-labelledby="cta-title">
       <div>

@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,Search} from 'lucide-react';
 import {BrandScope} from '../../../../components/brand-mark';
 import {LanguageSwitch} from '../../../../components/language-switch';
 import {AccountMenu} from '../../../../components/account-menu';
+import {SeoPromoBanner} from '../../../../components/seo-promo-banner';
 import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
 import {cityGuidesForRole,guideAlternatesForEntry,guideBySlug,guideLocalePaths,guidePath,guideSlug,guidesUiCopy,otherModeGuidesFor,relatedBlogArticlesFor,relatedGuidesFor} from '../../../../lib/guides';
 
@@ -175,6 +176,8 @@ export default async function GuideDetailPage({params}:Props){
        {cityGuides.map(cg=><a key={cg.slug} href={guidePath(locale,cg.slug)} className={entry.city?.id===cg.city?.id?'active':undefined}>{cg.city?.name}</a>)}
       </div>
      </section>}
+
+     <SeoPromoBanner locale={locale} href={entry.ctaHref}/>
 
      <section className="blog-cta">
       <div>

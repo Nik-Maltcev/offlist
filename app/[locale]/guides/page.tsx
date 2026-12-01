@@ -4,6 +4,7 @@ import {BrandScope} from '../../../components/brand-mark';
 import {LanguageSwitch} from '../../../components/language-switch';
 import {AccountMenu} from '../../../components/account-menu';
 import {GuidesIndexList,type GuideRoleRow} from '../../../components/guides-index-client';
+import {SeoPromoBanner} from '../../../components/seo-promo-banner';
 import {alternateLanguages,isSiteLocale,localeInfo,siteOrigin} from '../../../lib/locales';
 import {guidePath,guideSlug,guidesUiCopy} from '../../../lib/guides';
 import {guideRoles} from '../../../lib/guide-roles';
@@ -86,6 +87,7 @@ export default async function GuidesIndexPage({params}:Props){
      <h1>{ui.indexHeading}</h1>
      <p>{ui.indexIntro}</p>
     </section>
+    <SeoPromoBanner locale={locale} href={'/'+locale}/>
     <GuidesIndexList roles={roles} ui={ui}/>
     <footer>
      <div>offlist <span>{ui.footerTagline}</span></div>

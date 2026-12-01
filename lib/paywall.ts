@@ -2,6 +2,7 @@ import {priceFor} from './pricing.ts';
 import {planForMode,plansFor,PLANS,type PaidPlan} from './plans.ts';
 import {boardSegment,type SearchMode} from './freelance.ts';
 import type {Locale} from './locales.ts';
+import {discountedCents,isSeoPromoCode,SEO_PROMO_CODE} from './promo.ts';
 export const FREE_POSTS=20;
 export function paypalEnabled(){return !!process.env.PAYPAL_CLIENT_ID&&!!process.env.PAYPAL_CLIENT_SECRET&&process.env.PAYPAL_PAYMENTS_ENABLED==='true';}
 export function billingEnabled(){return paypalEnabled();}
@@ -35,18 +36,22 @@ export function paidOrderMatches(order:any,searchId:string,userId:string,locale?
   capture?.amount?.currency_code===price.currency.toUpperCase()&&capture?.amount?.value===(price.amountCents/100).toFixed(2);
 }
 export async function capturePaypalOrder(orderId:string){return paypalRequest('/'+encodeURIComponent(orderId)+'/capture',{method:'POST'});}
-export function passOrderMatches(order:any,passId:string,userId:string,plan:PaidPlan,mode:SearchMode='jobs'){
+export function passOrderMatches(order:any,passId:string,userId:string,plan:PaidPlan,mode:SearchMode='jobs',promoCode?:string){
  const p=planForMode(plan,mode);if(!p)return false;
+ const expectedCents=plan==='week'?discountedCents(p.amountCents,promoCode):p.amountCents;
  const unit=order?.purchase_units?.[0],capture=unit?.payments?.captures?.[0];
  return order?.status==='COMPLETED'&&capture?.status==='COMPLETED'&&unit?.reference_id===passId&&unit?.custom_id===userId&&
-  capture?.amount?.currency_code===p.currency.toUpperCase()&&capture?.amount?.value===(p.amountCents/100).toFixed(2);
+  capture?.amount?.currency_code===p.currency.toUpperCase()&&capture?.amount?.value===(expectedCents/100).toFixed(2);
 }
-export async function createPassCheckout(passId:string,userId:string,plan:PaidPlan,role:string,origin:string,locale:Locale,searchId?:string,mode:SearchMode='jobs'){
+export async function createPassCheckout(passId:string,userId:string,plan:PaidPlan,role:string,origin:string,locale:Locale,searchId?:string,mode:SearchMode='jobs',promoCode?:string){
  const base=new URL(origin);if(base.protocol!=='https:'&&base.hostname!=='localhost'&&base.hostname!=='127.0.0.1')throw new Error('Некорректный адрес возврата.');
  const p=plansFor(mode)[plan];if(!p)throw new Error('Неизвестный тариф.');
+ const applyPromo=plan==='week'&&isSeoPromoCode(promoCode);
+ const amountCents=applyPromo?discountedCents(p.amountCents,promoCode):p.amountCents;
  const path='/'+locale+boardSegment(mode),q='?pass='+encodeURIComponent(passId)+(searchId?'&search='+encodeURIComponent(searchId.slice(0,100)):'');
+ const desc=('Offlist '+(plan==='week'?'Week Pass':'Monthly')+(applyPromo?' ('+SEO_PROMO_CODE+' -30%)':'')+' — '+role).slice(0,127);
  const order=await paypalRequest('',{method:'POST',body:JSON.stringify({intent:'CAPTURE',
-  purchase_units:[{reference_id:passId,custom_id:userId,description:('Offlist '+(plan==='week'?'Week Pass':'Monthly')+' — '+role).slice(0,127),amount:{currency_code:p.currency.toUpperCase(),value:(p.amountCents/100).toFixed(2)}}],
+  purchase_units:[{reference_id:passId,custom_id:userId,description:desc,amount:{currency_code:p.currency.toUpperCase(),value:(amountCents/100).toFixed(2)}}],
   application_context:{brand_name:'Offlist',user_action:'PAY_NOW',shipping_preference:'NO_SHIPPING',
    return_url:base.origin+path+q,cancel_url:base.origin+path+q+'&payment=cancelled'}})});
  const link=(order.links||[]).find((l:any)=>l.rel==='approve'||l.rel==='payer-action');

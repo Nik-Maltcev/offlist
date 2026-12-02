@@ -61,14 +61,20 @@ export function createGateway({database,origin='https://offlist.work',upstream='
    if(url.pathname==='/auth/verify'&&req.method==='POST'){
     if(limited('verify:'+ip,30,15*60000))return page(429,{error:'Too many attempts. Please try again later.'});
     const token=(await form()).get('token')||'';if(!/^[a-f0-9]{64}$/.test(token))return page(400,{error:'This sign-in link is invalid or expired.'});
-    db.exec('BEGIN IMMEDIATE');let link,sessionToken;
+    db.exec('BEGIN IMMEDIATE');let link,sessionToken,isNewUser=false;
     try{
      link=db.prepare('DELETE FROM magic_links WHERE hash=? AND expires_at>? RETURNING email,return_to').get(digest(token),clock());
      if(!link){db.exec('ROLLBACK');return page(400,{error:'This sign-in link is invalid or expired. Request a new link.'});}
-     db.prepare('INSERT INTO email_accounts VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run('offlist-'+randomUUID(),link.email,clock());
+     const ins=db.prepare('INSERT INTO email_accounts VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run('offlist-'+randomUUID(),link.email,clock());
+     isNewUser=ins.changes>0;
      const account=db.prepare('SELECT id FROM email_accounts WHERE email=?').get(link.email),age=30*86400;sessionToken=randomBytes(32).toString('hex');
      db.prepare('DELETE FROM sessions WHERE expires_at<?').run(clock());db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(sessionToken),account.id,clock()+age*1000);db.exec('COMMIT');
     }catch(e){db.exec('ROLLBACK');throw e;}
+    if(isNewUser&&process.env.ADMIN_ALERT_EMAIL&&process.env.RESEND_API_KEY&&process.env.RESEND_FROM){
+     const safeEmail=link.email.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+     const safePath=safeReturn(link.return_to).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+     fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.RESEND_FROM,to:[process.env.ADMIN_ALERT_EMAIL],subject:`👤 Новая регистрация Offlist: ${link.email}`,html:`<div style="background:#eef1f5;padding:20px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:0 auto;border:1px solid #c6ccd6;background:#ffffff;padding:20px"><h2 style="margin:0 0 10px;font-size:18px;color:#111315">Новый пользователь на Offlist</h2><p style="margin:0 0 8px;font-size:14px;color:#1e293b"><strong>Email:</strong> ${safeEmail}</p><p style="margin:0;font-size:13px;color:#475569"><strong>Страница входа:</strong> ${safePath}</p></div></div>`}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+    }
     res.setHeader('Set-Cookie',sessionCookie(sessionToken,30*86400));return redirect(safeReturn(link.return_to));
    }
    if(url.pathname.startsWith('/auth'))return reply(404,{error:'Not found.'});

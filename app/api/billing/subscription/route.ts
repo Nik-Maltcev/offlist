@@ -5,6 +5,8 @@ import {DigestStore} from '../../../../lib/digest';
 import {billingEnabled,monthlyPlanId,createSubscriptionCheckout,getSubscription,cancelSubscription,subscriptionEndsAt} from '../../../../lib/paywall';
 import {isSearchMode} from '../../../../lib/freelance';
 import {isSiteLocale,siteOrigin} from '../../../../lib/locales';
+import {plansFor} from '../../../../lib/plans';
+import {notifyAdminPayment} from '../../../../lib/admin-notify';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 function cleanRoles(b:any):string[]{
@@ -46,6 +48,9 @@ export async function POST(request:Request){
    if(sub?.status!=='ACTIVE')return json({active:false,status:sub?.status??'UNKNOWN'});
    const now=Date.now(),expiresAt=subscriptionEndsAt(sub,now);
    await store.activate(grantId,now,expiresAt);
+   const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';
+   let roles:string[]=[];try{roles=JSON.parse(grant.role_scope||'[]');}catch{}
+   void notifyAdminPayment({email:user.email,plan:'month',mode:grantMode,amountUsd:plansFor(grantMode).month.label,roles,referenceId:grant.reference_id});
    return json({active:true,plan:grant.plan,expiresAt});
   }
   if(action==='sync'){

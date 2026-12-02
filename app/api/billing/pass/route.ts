@@ -2,9 +2,10 @@ import {getChatGPTUser} from '../../../chatgpt-auth';
 import {accessStore} from '../../../../db/access';
 import {billingEnabled,createPassCheckout,passOrderMatches,paypalRequest,capturePaypalOrder} from '../../../../lib/paywall';
 import {isSearchMode} from '../../../../lib/freelance';
-import {durationMs} from '../../../../lib/plans';
+import {durationMs,plansFor} from '../../../../lib/plans';
 import {isSiteLocale,siteOrigin} from '../../../../lib/locales';
-import {isSeoPromoCode,PROMO_ORDER_SOURCE,SEO_PROMO_CODE} from '../../../../lib/promo';
+import {discountedCents,formatUsd,isSeoPromoCode,PROMO_ORDER_SOURCE,SEO_PROMO_CODE} from '../../../../lib/promo';
+import {notifyAdminPayment} from '../../../../lib/admin-notify';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(request:Request){
@@ -38,6 +39,10 @@ export async function POST(request:Request){
    const promoForGrant=grant.source===PROMO_ORDER_SOURCE?SEO_PROMO_CODE:undefined;
    if(!passOrderMatches(order,passId,user.userId,grant.plan,isSearchMode(grant.mode)?grant.mode:'jobs',promoForGrant))return json({active:false});
    const now=Date.now();await store.activate(passId,now,now+durationMs(grant.plan));
+   const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';
+   const paidCents=discountedCents(plansFor(grantMode).week.amountCents,promoForGrant);
+   let roles:string[]=[];try{roles=JSON.parse(grant.role_scope||'[]');}catch{}
+   void notifyAdminPayment({email:user.email,plan:'week',mode:grantMode,amountUsd:formatUsd(paidCents),promoCode:promoForGrant,roles,referenceId:grant.reference_id});
    return json({active:true,plan:grant.plan,expiresAt:now+durationMs(grant.plan)});
   }
   return json({error:'Неизвестное действие.'},400);

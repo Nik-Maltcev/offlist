@@ -1,0 +1,10 @@
+[Unit]
+Description=Send daily Offlist admin SEO, users, and payments report
+After=network-online.target post-radar.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/post-radar/app.env
+Environment=POST_RADAR_STATE=/var/lib/post-radar
+ExecStart=/opt/post-radar/node/bin/node /opt/post-radar/runtime/daily-report.mjs

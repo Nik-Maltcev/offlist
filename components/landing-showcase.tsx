@@ -13,11 +13,14 @@ type Props={
  onRunDemo:()=>void;
  onSelectMode:(mode:SearchMode)=>void;
  onSelectPlan:(plan:'week'|'month')=>void;
+ promoCode?:string;
+ onApplyPromo?:(code:string)=>void;
+ onClearPromo?:()=>void;
  busy?:boolean;
  checkoutBusy?:boolean;
 };
 
-export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan,busy,checkoutBusy}:Props){
+export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan,promoCode,onApplyPromo,onClearPromo,busy,checkoutBusy}:Props){
  const t=(v:string)=>translate(locale,v);
  const samples=demoPosts(Date.now(),locale,mode).slice(0,3);
  const forHr=mode==='hr',freelance=mode==='freelance';
@@ -99,7 +102,7 @@ export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan
    </aside>
   </section>
 
-  <MarketGuide locale={locale} onSelectPlan={onSelectPlan} busy={checkoutBusy}/>
+  <MarketGuide locale={locale} mode={mode} promoCode={promoCode} onApplyPromo={onApplyPromo} onClearPromo={onClearPromo} onSelectPlan={onSelectPlan} busy={checkoutBusy}/>
 
   {isSiteLocale(locale)&&<section className="landing-guides-strip" aria-labelledby="landing-guides-heading">
    <div className="landing-guides-head">

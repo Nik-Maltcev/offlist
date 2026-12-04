@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {detectLanguage,matchesLanguage,matchesLocation,assess,type Post,type Filters} from '../lib/posts.ts';
+import {detectLanguage,matchesLanguage,matchesLocation,assess} from '../lib/posts.ts';
 
-const basePost=(text:string,extra:Partial<Post>={}):Post=>({
+const basePost=(text,extra={})=>({
  id:'p1',
  text,
  author:'Jane Doe',
@@ -14,7 +14,7 @@ const basePost=(text:string,extra:Partial<Post>={}):Post=>({
  ...extra,
 });
 
-const baseFilters=(extra:Partial<Filters>={}):Filters=>({
+const baseFilters=(extra={})=>({
  role:'Data Analyst',
  aliases:'',
  location:'',

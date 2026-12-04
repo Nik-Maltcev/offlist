@@ -42,17 +42,29 @@ export function normalize(payload:unknown):Post[] {
     return [{id,source:'linkedin',text,author:String(a.name??r.authorName??([a.firstName,a.lastName].filter(Boolean).join(' ')))||'Автор не указан',headline:String(a.info??a.headline??r.headline??''),url,profileUrl:safeLinkedInUrl(a.linkedinUrl??a.profileUrl??a.url),postedAt:dateValue(r.postedAt?.timestamp??r.postedAt?.date??r.postedAt??r.postedDate??r.publishedAt??r.posted_at??r.timestamp)}];
   });
 }
-export function detectLanguage(text:string):'ru'|'pt'|'de'|'fr'|'en'{
+export function detectLanguage(text:string):'ru'|'pt'|'de'|'fr'|'en'|'other'{
+ if((text.match(/[\u0600-\u06FF\u0590-\u05FF\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/gu)||[]).length>=4)return 'other';
  const t=text.toLowerCase();
  if(/[а-яё]/u.test(t))return 'ru';
- if(/\b(?:vagas?|contratando|buscando|procuramos|estamos)\b/u.test(t)||(/[ãõ]o|ões|ç[ãa]o/u.test(t)&&/\b(?:voc[eê]|obrigad[oa]|n[aã]o|empresa|equipe|para|com|sem|remoto)\b/u.test(t)))return 'pt';
+ if(/\b(?:vagas?|contratando|buscando|procuramos|estamos)\b/u.test(t)&&!/\b(?:buscamos|vacante|puesto|nosotros|equipo|trabajo)\b/u.test(t)||(/[ãõ]o|ões|ç[ãa]o/u.test(t)&&/\b(?:voc[eê]|obrigad[oa]|n[aã]o|empresa|equipe|para|com|sem|remoto)\b/u.test(t)))return 'pt';
  if(/\b(?:wir|suchen|stelle|und|für|mit|unsere|gesucht|einstellung|bewerben)\b/u.test(t)||(t.match(/[äöüß]/gu)||[]).length>=3)return 'de';
  if(/\b(?:nous|recrutons|recherchons|poste|pour|avec|notre|rejoignez|équipe|vous|recrutement|pourvoir|cherche|candidat|entreprise|société|emploi)\b/u.test(t)||(t.match(/[àâçéèêëîïôùûü]/gu)||[]).length>=3)return 'fr';
+ const esHits=(t.match(/\b(?:buscamos|vacante|vacantes|puesto|trabajo|equipo|nosotros|empresa|únete|oferta|disponible|hola|gracias|postulate|envía)\b/gu)||[]).length;
+ if(/[¿¡ñ]/u.test(t)||esHits>=2)return 'other';
+ const itHits=(t.match(/\b(?:cerchiamo|cercando|lavoro|posizione|azienda|candidati|nostro|opportunità|ricerca|siamo)\b/gu)||[]).length;
+ if(itHits>=2)return 'other';
+ const nlHits=(t.match(/\b(?:zoeken|vacature|collega|werken|onze|wij|bedrijf|opdracht|gezocht|solliciteer)\b/gu)||[]).length;
+ if(nlHits>=2)return 'other';
+ const plHits=(t.match(/\b(?:szukamy|praca|stanowisko|zespołu|zespolu|dołącz|dolacz|rekrutacja|zatrudnimy|oferujemy)\b/gu)||[]).length;
+ if((t.match(/[ąćęłńóśźż]/gu)||[]).length>=2||plHits>=2)return 'other';
+ const trHits=(t.match(/\b(?:arıyoruz|ekibimize|başvuru|çalışma|pozisyon|ilan)\b/gu)||[]).length;
+ if((t.match(/[ğış]/gu)||[]).length>=2||trHits>=2)return 'other';
  return 'en';
 }
 export function postLanguage(p:Post):string{
  const a=p.analysis?.language;
- if(a&&a!=='uncertain'&&a!=='mixed'&&a!=='other')return a;
+ if(a==='other')return 'other';
+ if(a&&a!=='uncertain'&&a!=='mixed')return a;
  return detectLanguage(p.text);
 }
 export function allowedLanguages(language?:string):Set<string>|null{
@@ -61,12 +73,48 @@ export function allowedLanguages(language?:string):Set<string>|null{
  const parts=language.split('-').filter(Boolean);
  return parts.length?new Set(parts):null;
 }
+export function matchesLanguage(p:Post,language?:string):boolean{
+ const allowed=allowedLanguages(language);
+ if(!allowed)return true;
+ const a=p.analysis?.language;
+ if(a==='other')return false;
+ if(a==='mixed'&&p.analysis?.languages?.length){
+  return p.analysis.languages.some(l=>allowed.has(l));
+ }
+ return allowed.has(postLanguage(p));
+}
+const locationAliases:Record<string,readonly string[]>={
+ canada:['canada','canadian','toronto','vancouver','montreal','calgary','ottawa','edmonton','ontario','quebec','alberta','british columbia'],
+ канада:['canada','canadian','toronto','vancouver','montreal','calgary','ottawa','edmonton','ontario','quebec','alberta'],
+ germany:['germany','deutschland','german','dach','berlin','munich','munchen','hamburg','frankfurt','cologne','koln','stuttgart','dusseldorf'],
+ deutschland:['germany','deutschland','german','dach','berlin','munich','munchen','hamburg','frankfurt','cologne','koln','stuttgart','dusseldorf'],
+ германия:['germany','deutschland','german','dach','berlin','munich','munchen','hamburg','frankfurt'],
+ france:['france','french','paris','lyon','marseille','toulouse','bordeaux','lille','nantes','ile-de-france'],
+ франция:['france','french','paris','lyon','marseille','toulouse','bordeaux','lille','nantes'],
+ brazil:['brazil','brasil','brazilian','sao paulo','rio de janeiro','belo horizonte','curitiba','florianopolis','porto alegre','brasilia'],
+ brasil:['brazil','brasil','brazilian','sao paulo','rio de janeiro','belo horizonte','curitiba','florianopolis','porto alegre','brasilia'],
+ бразилия:['brazil','brasil','brazilian','sao paulo','rio de janeiro','belo horizonte','curitiba'],
+ uk:['united kingdom','london','manchester','edinburgh','bristol','england'],
+ usa:['usa','united states','new york','san francisco','austin','seattle','boston','chicago','los angeles'],
+};
+function stripDiacritics(s:string):string{
+ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+}
+export function matchesLocation(text:string,location?:string):boolean{
+ const raw=(location||'').trim();
+ if(!raw)return true;
+ const hay=stripDiacritics(text);
+ const needle=stripDiacritics(raw);
+ if(hay.includes(needle))return true;
+ const aliases=locationAliases[needle];
+ if(!aliases)return false;
+ return aliases.some(alias=>new RegExp(`(?:^|[^\\p{L}\\p{N}])${alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?:$|[^\\p{L}\\p{N}])`,'iu').test(hay));
+}
 export function assess(p:Post,f:Filters,now=Date.now()) {
   if(f.source&&postSource(p.source)!==f.source)return null;
   if(f.mode==='hr')return assessCandidate(p,f,now);
-  const allowed=allowedLanguages(f.language);
-  if(allowed&&!allowed.has(postLanguage(p)))return null;
-  const text=p.text.toLowerCase();const reasons:string[]=[];const matched=terms(f).find(t=>matchesTerm(p.text,t));
+  if(!matchesLanguage(p,f.language))return null;
+  const reasons:string[]=[];const matched=terms(f).find(t=>matchesTerm(p.text,t));
   const retrievedForRole=!!p.searchRole&&fold(p.searchRole)===fold(f.role);
   const ai=p.analysis&&fold(p.analysis.role)===fold(f.role)?p.analysis:undefined;
   const roleMatch=!!ai&&ai.relevance==='match'&&(ai.relevanceConfidence??0)>=0.7&&!!ai.roleEvidence;
@@ -86,7 +134,7 @@ export function assess(p:Post,f:Filters,now=Date.now()) {
   const projectStatus=f.mode==='freelance'?freelanceVerdict(p.text,ai,roleMatch,aiHiring,postSource(p.source)==='reddit'):undefined;
   if(f.mode==='freelance'&&!projectStatus)return null;
   if(f.days&&(p.postedAt===null||p.postedAt<now-f.days*86400000||p.postedAt>now+300000))return null;
-  if(f.location&&!text.includes(f.location.toLowerCase().trim()))return null;
+  if(!matchesLocation(p.text,f.location))return null;
   const isRemote=/(?:remote|удал[её]н|дистанцион|homeoffice|home\s?office|t[eé]l[eé]travail|[aà]\s+distance|remoto)/iu.test(p.text)&&!/(?:no remote|not remote|без удал[её]н|kein\s+(?:remote|homeoffice)|pas\s+de\s+t[eé]l[eé]travail|sans\s+t[eé]l[eé]travail|n[aã]o\s+(?:[eé]\s+)?remoto|sem\s+home\s?office|vaga\s+presencial|100%\s+presencial)/iu.test(p.text);
   if(f.remote&&!isRemote)return null;
   const isHR=postSource(p.source)==='linkedin'&&hr.test(p.headline);if(f.hrOnly&&postSource(p.source)==='linkedin'&&!isHR)return null;

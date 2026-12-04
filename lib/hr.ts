@@ -1,5 +1,5 @@
 import type {Analysis} from './deepseek.ts';
-import type {Filters,Post} from './posts.ts';
+import {matchesLanguage,matchesLocation,type Filters,type Post} from './posts.ts';
 import {expandedTerms,matchesTerm,fold} from './roles.ts';
 
 export const hrLanguages=['en','de','fr','pt','ru'] as const;
@@ -25,11 +25,7 @@ export function assessCandidate(p:Post,f:Filters,now=Date.now()){
  const roleMatch=ai?.relevance==='match'&&(ai.relevanceConfidence??0)>=.7&&!!ai.roleEvidence&&ai.roleEvidenceSource!=='url';
  if(ai?.relevance==='different'&&(ai.relevanceConfidence??0)>=.8&&ai.roleEvidence&&ai.roleEvidenceSource==='text')return null;
  if(ai?.confidence!==undefined&&ai.confidence>=.8&&ai.evidence&&['hiring','closed','discussion','unrelated'].includes(ai.kind))return null;
- if(f.language&&ai?.language){
-  const allowed=f.language==='both'?['ru','en']:f.language==='de-en'?['de','en']:f.language==='fr-en'?['fr','en']:f.language==='pt-en'?['pt','en']:[f.language];
-  const detected=ai.languages?.length?ai.languages:!['mixed','uncertain'].includes(ai.language)?[ai.language]:[];
-  if(detected.length&&!detected.some(l=>allowed.includes(l)))return null;
- }
+ if(f.language&&!matchesLanguage(p,f.language))return null;
  // Retrieval alone is not evidence: Threads can return entirely unrelated replies.
  // All source posts remain stored, including records waiting for successful analysis.
  if(!matched&&!roleMatch)return null;
@@ -43,7 +39,7 @@ export function assessCandidate(p:Post,f:Filters,now=Date.now()){
  // A model failure must not turn plausible unusual wording into a silent exclusion.
  if(f.hiringOnly&&!confirmed)return null;
  if(f.days&&(p.postedAt===null||p.postedAt<now-f.days*86400000||p.postedAt>now+300000))return null;
- if(f.location&&!p.text.toLowerCase().includes(f.location.toLowerCase().trim()))return null;
+ if(!matchesLocation(p.text,f.location))return null;
  const remote=/(?:remote|удал[её]н|дистанцион|homeoffice|home\s?office|t[eé]l[eé]travail|remoto)/iu.test(p.text)&&!/(?:not remote|no remote|без удал|kein remote|pas de t[eé]l[eé]travail|n[aã]o\s+remoto|sem\s+home\s?office)/iu.test(p.text);
  if(f.remote&&!remote)return null;
  const reasons=ai?[`DeepSeek: ${ai.reason}`]:[availability.test(p.text)?'Есть признаки доступности автора для работы':'Поиск работы автором требует проверки'];

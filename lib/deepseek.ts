@@ -12,10 +12,10 @@ const zeroUsage=():Usage=>({promptTokens:0,completionTokens:0});
 const plans=new Map<string,{at:number;plan:RolePlan}>();
 const seniority=/\b(?:senior|junior|middle|lead|staff|principal|head|director|chief)\b|(?:старш|младш|ведущ|руководител|главн|начальник|директор)/iu;
 
-export async function deepseekJson(system:string,data:unknown,secret:string,maxTokens:number) {
+export async function deepseekJson(system:string,data:unknown,secret:string,maxTokens:number,temperature=0) {
  const response=await fetch('https://api.deepseek.com/chat/completions',{
   method:'POST',headers:{Authorization:`Bearer ${secret}`,'Content-Type':'application/json'},
-  body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},stream:false,response_format:{type:'json_object'},max_tokens:maxTokens,temperature:0,
+  body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},stream:false,response_format:{type:'json_object'},max_tokens:maxTokens,temperature,
    messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]}),signal:AbortSignal.timeout(30000)
  });
  if(!response.ok)throw new Error(response.status===402?'Баланс DeepSeek исчерпан.':response.status===401?'DeepSeek отклонил API-ключ.':response.status===429?'DeepSeek временно ограничил запросы.':`DeepSeek вернул ошибку ${response.status}.`);

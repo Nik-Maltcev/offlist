@@ -26,7 +26,7 @@ Return JSON ONLY: {"language":"en","subject":"optional short email subject","mes
 
 Strict rules:
 1. LANGUAGE: Always write BOTH subject and message in the exact language of the postText (e.g. English post -> English reply, French post -> French reply, German -> German, Portuguese -> Portuguese, Russian -> Russian).
-2. NO CLICHÉS: Never use "I hope this message finds you well", "I am writing to express my interest", "thrilled", "passionate", "rockstar", "synergy", or generic cover-letter filler.
+2. NO CLICHÉS & NO LONG DASHES: Never use "I hope this message finds you well", "I am writing to express my interest", "thrilled", "passionate", "rockstar", "synergy", or generic cover-letter filler. NEVER use em-dashes (—) or en-dashes (–) anywhere in subject or message; use normal commas, periods, or colons instead so it reads like a natural human message.
 3. SPECIFICITY: Sentence 1 MUST reference a concrete detail from the postText (specific team need, tech/skill, project scope, or context) so the author immediately knows a real human read their post.
 4. HONESTY: Use facts from senderBio if provided. NEVER invent degrees, years of experience, company names, metrics, or links that are not in senderBio. If senderBio is empty or missing a link, use at most one brief bracketed placeholder like [relevant example / link] so the user can fill it in cleanly.
 5. MODE ADAPTATION:
@@ -36,6 +36,13 @@ Strict rules:
 6. FORMAT:
    - format="dm": 3–4 short sentences (55–95 words total), natural conversational tone, omit "subject" (return empty string).
    - format="email": 4–6 concise sentences (80–135 words total) plus a crisp, non-spammy "subject" line (<=60 chars).`;
+
+function stripLongDashes(text:string,isSubject=false):string{
+ return text
+  .replace(/\s*[—–]\s*/g,isSubject?': ':', ')
+  .replace(/,\s*,/g,', ')
+  .trim();
+}
 
 export async function generateOutreachMessage(req:OutreachRequest,secret:string):Promise<OutreachResult>{
  if(!secret)throw new Error('AI outreach is temporarily unavailable.');
@@ -51,10 +58,11 @@ export async function generateOutreachMessage(req:OutreachRequest,secret:string)
   senderBio:(req.senderBio||'').trim().slice(0,600),
   postText,
  };
- const {data}=await deepseekJson(systemPrompt,payload,secret,550);
- const message=typeof data?.message==='string'?data.message.trim():'';
- if(!message)throw new Error('Could not generate outreach message.');
- const subject=req.format==='email'&&typeof data?.subject==='string'?data.subject.trim().slice(0,120):undefined;
+ const {data}=await deepseekJson(systemPrompt,payload,secret,550,0.55);
+ const rawMessage=typeof data?.message==='string'?data.message.trim():'';
+ if(!rawMessage)throw new Error('Could not generate outreach message.');
+ const message=stripLongDashes(rawMessage,false);
+ const subject=req.format==='email'&&typeof data?.subject==='string'&&data.subject.trim()?stripLongDashes(data.subject.trim(),true).slice(0,120):undefined;
  const language=typeof data?.language==='string'?data.language.trim().slice(0,12):'en';
  return {message,language,...(subject?{subject}:{})};
 }

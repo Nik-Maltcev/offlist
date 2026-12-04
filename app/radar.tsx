@@ -105,7 +105,7 @@ export default function Radar({locale='en-ca',initialMode='jobs'}:{locale?:Local
  }
  async function search(){
   setError('');setPaymentNotice('');if(!filters.role.trim()){setError(t("Введите название роли."));return;}
-  if(source==='demo'){setReceipt(null);setPosts(demoPosts(Date.now(),locale,filters.mode==='freelance'?'freelance':'jobs'));setRequestInfo(t("Демонстрация. Оплата не выполняется."));return;}
+  if(source==='demo'){if(!currentReady){setReceipt(null);setPosts(demoPosts(Date.now(),locale,filters.mode==='freelance'?'freelance':'jobs'));setRequestInfo(t("Демонстрация. Оплата не выполняется."));return;}setSource('live');}
   if(source==='import'){setRequestInfo(t("Фильтры применены к вашему JSON."));return;}
   setBusy(true);setReceipt(null);setShowRejected(false);setPosts([]);setRequestInfo(t("Подбираем названия профессии и ищем публикации…"));
   try{const response=await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...filters,language,locale})});const data=await response.json() as SearchResponse;if(response.status===401&&(data as any).signInUrl){window.location.assign((data as any).signInUrl);return;}if(!response.ok)throw new Error(data.error||t("Ошибка поиска."));await consumeSearch(data);trackEvent('search',{search_term:filters.role,source:provider,mode:filters.mode});}catch(e){setError(e instanceof Error?e.message:t("Ошибка поиска."));}finally{setBusy(false);}

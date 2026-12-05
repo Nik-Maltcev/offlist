@@ -64,6 +64,17 @@ function isoDateDaysAgo(days){
  return d.toISOString().slice(0,10);
 }
 
+const COUNTRY_NAMES={
+ fra:'Франция',can:'Канада',deu:'Германия',bra:'Бразилия',usa:'США',gbr:'Великобритания',
+ che:'Швейцария',bel:'Бельгия',aut:'Австрия',nld:'Нидерланды',esp:'Испания',ita:'Италия',
+ prt:'Португалия',ind:'Индия',pol:'Польша',rus:'Россия',ukr:'Украина',mar:'Марокко',
+ tun:'Тунис',dza:'Алжир',mex:'Мексика',arg:'Аргентина',col:'Колумбия',aus:'Австралия',
+};
+function countryName(code){
+ const k=String(code||'').toLowerCase();
+ return COUNTRY_NAMES[k]||k.toUpperCase();
+}
+
 async function fetchGscStats(){
  if(!existsSync(GSC_KEY_PATH))return {configured:false};
  try{
@@ -74,7 +85,7 @@ async function fetchGscStats(){
   const endDate=isoDateDaysAgo(1);
   const headers={Authorization:`Bearer ${token}`,'Content-Type':'application/json'};
 
-  const [daysRes,queriesRes,pagesRes,sitemapRes]=await Promise.all([
+  const [daysRes,queriesRes,pagesRes,countriesRes,sitemapRes]=await Promise.all([
    fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodedSite}/searchAnalytics/query`,{
     method:'POST',headers,
     body:JSON.stringify({startDate,endDate,dimensions:['date'],rowLimit:31}),
@@ -90,6 +101,11 @@ async function fetchGscStats(){
     body:JSON.stringify({startDate:isoDateDaysAgo(7),endDate,dimensions:['page'],rowLimit:5}),
     signal:AbortSignal.timeout(15000),
    }),
+   fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodedSite}/searchAnalytics/query`,{
+    method:'POST',headers,
+    body:JSON.stringify({startDate:isoDateDaysAgo(7),endDate,dimensions:['country'],rowLimit:7}),
+    signal:AbortSignal.timeout(15000),
+   }),
    fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodedSite}/sitemaps`,{
     headers:{Authorization:`Bearer ${token}`},
     signal:AbortSignal.timeout(15000),
@@ -100,6 +116,7 @@ async function fetchGscStats(){
   const daysData=await daysRes.json();
   const queriesData=queriesRes.ok?await queriesRes.json():{rows:[]};
   const pagesData=pagesRes.ok?await pagesRes.json():{rows:[]};
+  const countriesData=countriesRes.ok?await countriesRes.json():{rows:[]};
   const sitemapData=sitemapRes.ok?await sitemapRes.json():{sitemap:[]};
 
   const rows=(daysData.rows||[]).sort((a,b)=>a.keys[0].localeCompare(b.keys[0]));
@@ -129,6 +146,7 @@ async function fetchGscStats(){
    impressions28d:sum(rows,'impressions'),
    topQueries:(queriesData.rows||[]).map(r=>({q:r.keys[0],clicks:r.clicks,impressions:r.impressions,pos:r.position})),
    topPages:(pagesData.rows||[]).map(r=>({url:r.keys[0].replace('https://offlist.work',''),clicks:r.clicks,impressions:r.impressions,pos:r.position})),
+   topCountries:(countriesData.rows||[]).map(r=>({country:countryName(r.keys[0]),clicks:r.clicks,impressions:r.impressions,pos:r.position})),
    sitemapSubmitted:submitted,
    sitemapIndexed:indexed,
   };
@@ -228,6 +246,9 @@ function buildHtml(prod,seo,dateStr){
   const topP=seo.topPages.length
    ?seo.topPages.map(r=>`<tr><td style="padding:5px 0;border-bottom:1px solid #e4e8ef;font-family:monospace;font-size:11.5px">${esc(r.url||'/')}</td><td style="padding:5px 6px;border-bottom:1px solid #e4e8ef;text-align:right">${r.clicks}</td><td style="padding:5px 6px;border-bottom:1px solid #e4e8ef;text-align:right">${r.impressions}</td><td style="padding:5px 0;border-bottom:1px solid #e4e8ef;text-align:right">${fmtPos(r.pos)}</td></tr>`).join('')
    :'<tr><td colspan="4" style="padding:6px 0;color:#64748b">Нет данных</td></tr>';
+  const topC=(seo.topCountries||[]).length
+   ?seo.topCountries.map(r=>`<tr><td style="padding:5px 0;border-bottom:1px solid #e4e8ef">${esc(r.country)}</td><td style="padding:5px 6px;border-bottom:1px solid #e4e8ef;text-align:right">${r.clicks}</td><td style="padding:5px 6px;border-bottom:1px solid #e4e8ef;text-align:right">${r.impressions}</td><td style="padding:5px 0;border-bottom:1px solid #e4e8ef;text-align:right">${fmtPos(r.pos)}</td></tr>`).join('')
+   :'<tr><td colspan="4" style="padding:6px 0;color:#64748b">Нет данных</td></tr>';
 
   seoBlock=`
    <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:13px">
@@ -237,7 +258,12 @@ function buildHtml(prod,seo,dateStr){
      <td style="padding:10px;background:#f8fafc;border:1px solid #e2e8f0;width:33%"><div style="font-size:11px;color:#64748b;text-transform:uppercase">Sitemap / 28 дней</div><div style="font-size:18px;font-weight:bold;color:#111315;margin-top:4px">${seo.clicks28d} кл. / ${seo.impressions28d} пок.</div><div style="font-size:11.5px;color:#475569">Sitemap: ${seo.sitemapSubmitted} URL</div></td>
     </tr>
    </table>
-   <h4 style="margin:12px 0 6px;font-size:13px;color:#111315">Топ-5 запросов (7 дней)</h4>
+   <h4 style="margin:12px 0 6px;font-size:13px;color:#111315">🌍 Топ-7 стран (7 дней)</h4>
+   <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr style="color:#64748b;font-size:11px"><th align="left">Страна</th><th align="right">Клики</th><th align="right">Показы</th><th align="right">Поз.</th></tr>
+    ${topC}
+   </table>
+   <h4 style="margin:14px 0 6px;font-size:13px;color:#111315">Топ-5 запросов (7 дней)</h4>
    <table style="width:100%;border-collapse:collapse;font-size:12.5px">
     <tr style="color:#64748b;font-size:11px"><th align="left">Запрос</th><th align="right">Клики</th><th align="right">Показы</th><th align="right">Поз.</th></tr>
     ${topQ}

@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {Check,Tag,X} from 'lucide-react';
 import type {Locale} from '../lib/locales';
 import {isSeoPromoCode,SEO_PROMO_CODE,SEO_PROMO_DISCOUNT_PCT} from '../lib/promo';
+import {trackEvent} from '../lib/analytics';
 
 type Copy={
  placeholder:string;
@@ -58,6 +59,7 @@ export function PromoCodeInput({locale,promoCode,onApply,onClear}:{locale:Locale
  function submit(){
   if(isSeoPromoCode(draft)){
    onApply(SEO_PROMO_CODE);
+   trackEvent('promo_apply',{code:SEO_PROMO_CODE,locale});
    setDraft('');
    setErr('');
   }else{

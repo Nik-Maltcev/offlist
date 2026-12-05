@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {ArrowRight,Check,Copy,Tag} from 'lucide-react';
 import type {SiteLocale} from '../lib/locales';
 import {SEO_PROMO_CODE,seoPromoCopy,withPromoParam} from '../lib/promo';
+import {trackEvent} from '../lib/analytics';
 
 export function SeoPromoBanner({locale,href}:{locale:SiteLocale;href:string}){
  const [copied,setCopied]=useState(false);
@@ -12,6 +13,7 @@ export function SeoPromoBanner({locale,href}:{locale:SiteLocale;href:string}){
  async function copyCode(){
   try{
    await navigator.clipboard.writeText(SEO_PROMO_CODE);
+   trackEvent('promo_copy',{code:SEO_PROMO_CODE,locale});
    setCopied(true);
    setTimeout(()=>setCopied(false),2500);
   }catch{}
@@ -30,7 +32,7 @@ export function SeoPromoBanner({locale,href}:{locale:SiteLocale;href:string}){
     {copied?<Check size={14}/>:<Copy size={14}/>}
     <em>{copied?copy.copiedLabel:copy.copyLabel}</em>
    </button>
-   <a className="primary seo-promo-cta" href={target}>{copy.ctaLabel}<ArrowRight size={15}/></a>
+   <a className="primary seo-promo-cta" href={target} onClick={()=>trackEvent('promo_cta_click',{code:SEO_PROMO_CODE,locale})}>{copy.ctaLabel}<ArrowRight size={15}/></a>
   </div>
  </aside>;
 }

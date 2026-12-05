@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {Check,Copy,RefreshCw,Sparkles,X} from 'lucide-react';
 import type {Locale} from '../lib/locales';
 import type {SearchMode} from '../lib/freelance';
+import {trackEvent} from '../lib/analytics';
 
 type CopyMap={
  trigger:string;
@@ -158,6 +159,7 @@ export function OutreachDrawer({locale,postText,author,headline,role,mode,source
    if(!res.ok)throw new Error(data.error||'Could not generate reply.');
    setSubject(data.subject||'');
    setMessage(data.message||'');
+   trackEvent('outreach_generate',{mode,format});
   }catch(e){
    setErr(e instanceof Error?e.message:'Could not generate reply.');
   }finally{
@@ -169,6 +171,7 @@ export function OutreachDrawer({locale,postText,author,headline,role,mode,source
   const full=format==='email'&&subject?`${c.subjectLabel}: ${subject}\n\n${message}`:message;
   try{
    await navigator.clipboard.writeText(full);
+   trackEvent('outreach_copy',{mode,format});
    setCopied(true);
    setTimeout(()=>setCopied(false),2000);
   }catch{}

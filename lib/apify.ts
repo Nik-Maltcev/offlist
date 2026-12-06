@@ -4,7 +4,7 @@ import {periodOptions} from './search-period.ts';
 
 export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
 export const APIFY_ROOT = 'https://api.apify.com/v2';
-export const MAX_POSTS_PER_QUERY = 500;
+export const MAX_POSTS_PER_QUERY = 250;
 export const FREE_SEARCH_LIMIT = 2;
 export const FREE_APIFY_MAX_POSTS = 40;
 export const FREE_APIFY_MAX_QUERIES = 3;

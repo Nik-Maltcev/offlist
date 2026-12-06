@@ -1,14 +1,17 @@
 import {mergeWarnings} from './warnings.ts';
 import {assess,type Filters,type Post} from './posts.ts';
 import {FREE_POSTS} from './paywall.ts';
+import {FREE_SEARCH_LIMIT} from './apify.ts';
+import {isPaidPlan,searchesFor} from './plans.ts';
 import type {SearchMode} from './freelance.ts';
+export type SearchQuota={used:number;limit:number;remaining:number;paid:boolean};
 export type StoredSearch={id:string;user_id:string;fingerprint:string;role:string;input_json:string;plan_json:string;job:string;status:string;processed:number;total:number;cost_usd:number;tokens:number;warning:string;created_at:number;updated_at:number};
 const normRole=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 export class SearchStore{
  private db:D1Database;
  constructor(db:D1Database){this.db=db;}
  private parseRoles(value:string):string[]{try{const a=JSON.parse(value);return Array.isArray(a)?a.filter((x):x is string=>typeof x==='string').map(normRole):[];}catch{return [];}}
- private async activeGrants(userId:string){return (await this.db.prepare("SELECT mode,role_scope FROM access_grants WHERE user_id=? AND status='active' AND expires_at>? ORDER BY expires_at DESC").bind(userId,Date.now()).all<{mode:string;role_scope:string}>()).results.map(g=>({mode:g.mode,roles:this.parseRoles(g.role_scope)}));}
+ private async activeGrants(userId:string){return (await this.db.prepare("SELECT plan,mode,role_scope,started_at,created_at FROM access_grants WHERE user_id=? AND status='active' AND expires_at>? ORDER BY expires_at DESC").bind(userId,Date.now()).all<{plan:string;mode:string;role_scope:string;started_at:number;created_at:number}>()).results.map(g=>({plan:g.plan,mode:g.mode,startedAt:g.started_at||g.created_at||0,roles:this.parseRoles(g.role_scope)}));}
  private async grantRoles(userId:string,mode:SearchMode){const g=(await this.activeGrants(userId)).find(x=>x.mode===mode||x.mode==='');return g?g.roles:[];}
  async get(id:string,userId:string){return this.db.prepare('SELECT * FROM searches WHERE id=? AND user_id=?').bind(id,userId).first<StoredSearch>();}
  async recent(userId:string){
@@ -22,6 +25,18 @@ export class SearchStore{
  async reusable(fingerprint:string,userId:string){return this.db.prepare("SELECT * FROM searches WHERE user_id=? AND fingerprint=? AND status!='failed' AND updated_at>? ORDER BY created_at DESC LIMIT 1").bind(userId,fingerprint,Date.now()-300000).first<StoredSearch>();}
  async nonFailedCount(userId:string){const row=await this.db.prepare("SELECT COUNT(*) AS n FROM searches WHERE user_id=? AND status!='failed'").bind(userId).first<{n:number}>();return row?.n??0;}
  async hasAnyActivePass(userId:string){return (await this.activeGrants(userId)).length>0;}
+ async searchQuota(userId:string):Promise<SearchQuota>{
+  const grants=await this.activeGrants(userId);
+  if(grants.length){
+   const limit=grants.reduce((sum,g)=>sum+(isPaidPlan(g.plan)?searchesFor(g.plan):3),0);
+   const since=Math.min(...grants.map(g=>g.startedAt));
+   const row=await this.db.prepare("SELECT COUNT(*) AS n FROM searches WHERE user_id=? AND status!='failed' AND created_at>=?").bind(userId,since).first<{n:number}>();
+   const used=row?.n??0;
+   return {used,limit,remaining:Math.max(0,limit-used),paid:true};
+  }
+  const used=await this.nonFailedCount(userId);
+  return {used,limit:FREE_SEARCH_LIMIT,remaining:Math.max(0,FREE_SEARCH_LIMIT-used),paid:false};
+ }
  async create(id:string,userId:string,fingerprint:string,input:unknown,role:string){const now=Date.now();await this.db.prepare('INSERT INTO searches(id,user_id,fingerprint,role,input_json,plan_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,userId,fingerprint,role,JSON.stringify(input),'{}','collecting',now,now).run();}
  async plan(id:string,plan:unknown,job:string){await this.db.prepare('UPDATE searches SET plan_json=?,job=?,updated_at=? WHERE id=?').bind(JSON.stringify(plan),job,Date.now(),id).run();}
  async fail(id:string,message:string){await this.db.prepare("UPDATE searches SET status='failed',warning=?,updated_at=? WHERE id=?").bind(message,Date.now(),id).run();}

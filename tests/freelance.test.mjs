@@ -13,7 +13,7 @@ test('freelance retrieval adds project terms and retains broad queries within pr
   assert.ok(q.length<=6&&q.length>=5);assert.equal(q[0],f.role);
   assert.ok(q.filter(x=>!x.includes(' AND ')).length>=2);
   for(const query of q)assert.ok((query.match(/\b(?:AND|OR|NOT)\b/g)??[]).length<=5);
-  assert.equal(actorInput(input).maxPosts,MAX_POSTS_PER_QUERY);assert.equal(MAX_POSTS_PER_QUERY,500);
+  assert.equal(actorInput(input).maxPosts,MAX_POSTS_PER_QUERY);assert.equal(MAX_POSTS_PER_QUERY,250);
   assert.ok(validSearchInput(input));
  }
  assert.equal(validSearchInput({...f,language:'en',mode:'invented'}),false);

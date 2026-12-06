@@ -26,6 +26,13 @@ const freeLimitMessage:Record<Locale,string>={
  'pt-br':'Você já usou suas 2 buscas gratuitas. Libere buscas ilimitadas com o Passe Semanal (US$ 6,93 com o cupom OFFLIST30).',
  ru:'Вы использовали 2 бесплатных поиска. Откройте полную выдачу и безлимитные поиски с недельным пропуском ($6.93 по промокоду OFFLIST30).',
 };
+const paidLimitMessage:Record<Locale,string>={
+ 'en-ca':'You have used all searches in your current pack. Add another 3-search ($9.90) or 10-search ($24.90) pack to continue.',
+ de:'Sie haben alle Suchen Ihres aktuellen Pakets aufgebraucht. Buchen Sie ein neues Paket (3 oder 10 Suchen), um fortzufahren.',
+ fr:'Vous avez utilisé toutes les recherches de votre pack. Ajoutez un nouveau pack (3 ou 10 recherches) pour continuer.',
+ 'pt-br':'Você usou todas as buscas do seu pacote atual. Adquira um novo pacote (3 ou 10 buscas) para continuar.',
+ ru:'Вы использовали все поиски из текущего пакета. Докупите пакет на 3 или 10 поисков, чтобы продолжить.',
+};
 function clientIp(request:Request):string{
  return (request.headers.get('x-forwarded-for')||request.headers.get('cf-connecting-ip')||'').split(',')[0].trim();
 }
@@ -42,11 +49,11 @@ function recordFreeIpRun(ip:string,now=Date.now()){
  freeIpRuns.set(ip,recent);
 }
 async function view(search:StoredSearch,userId:string,cursor=0){
- const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),plan=JSON.parse(search.plan_json),price=priceFor(JSON.parse(search.input_json).locale);
+ const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),quota=await store.searchQuota(userId),plan=JSON.parse(search.plan_json),price=priceFor(JSON.parse(search.input_json).locale);
  const complete=search.status==='complete',posts=complete?await store.visible(search.id,paid,cursor):[];
  return {searchId:search.id,role:search.role,source:postSource(JSON.parse(search.input_json).source),filters:JSON.parse(search.input_json),queries:plan.queries??[],aliases:plan.aliases??[],planSource:plan.planSource??'dictionary',
   posts,pending:!complete&&search.status!=='failed',job:search.job||undefined,status:search.status,warning:mergeWarnings(search.warning)||undefined,
-  progress:{processed:search.processed,total:search.total},matchingCount:counts.matching,
+  progress:{processed:search.processed,total:search.total},matchingCount:counts.matching,quota,
   nextCursor:complete&&paid&&cursor+posts.length<counts.total?cursor+posts.length:undefined,
   access:{paid,freeLimit:FREE_POSTS,lockedCount:complete&&!paid?Math.max(0,counts.matching-FREE_POSTS):0,priceCents:price.amountCents,currency:price.currency,billingReady:billingEnabled()}};
 }
@@ -98,7 +105,7 @@ async function processPage(job:SearchJob,userId:string,token:string){
 export async function GET(request:Request){
  const url=new URL(request.url),id=url.searchParams.get('search'),token=url.searchParams.get('job');
  const user=await getChatGPTUser();
- if(!id&&!token){return json({ready:ready(),threadsReady:ready(),redditReady:redditReady(),deepseekReady:Boolean(process.env.DEEPSEEK_API_KEY),billingReady:billingEnabled(),freeLimit:FREE_POSTS,priceCents:priceFor().amountCents,recentSearches:user?await searchStore().recent(user.userId):[]});}
+ if(!id&&!token){const store=searchStore();return json({ready:ready(),threadsReady:ready(),redditReady:redditReady(),deepseekReady:Boolean(process.env.DEEPSEEK_API_KEY),billingReady:billingEnabled(),freeLimit:FREE_POSTS,priceCents:priceFor().amountCents,recentSearches:user?await store.recent(user.userId):[],quota:user?await store.searchQuota(user.userId):null});}
  if(!user)return json({error:'Войдите в аккаунт Offlist для доступа к поиску.'},401);
  try{
   if(id){const store=searchStore(),search=await store.get(id,user.userId);if(!search)return json({error:'Поиск не найден.'},404);
@@ -121,13 +128,15 @@ export async function POST(request:Request){
  const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',mode:b.mode??'jobs',source:provider,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:b.mode!=='hr'&&provider==='linkedin'&&details.hrOnly===true,hiringOnly:details.hiringOnly===true};
  const fingerprint=JSON.stringify(input),store=searchStore();
  const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
- const hasPass=await store.hasAnyActivePass(user.userId);
+ const quota=await store.searchQuota(user.userId);
+ const hasPass=quota.paid;
  const ip=clientIp(request);
- if(!hasPass){
-  const used=await store.nonFailedCount(user.userId);
-  if(used>=FREE_SEARCH_LIMIT||!checkFreeIpLimit(ip)){
-   return json({error:freeLimitMessage[input.locale]??freeLimitMessage['en-ca'],limitReached:true},402);
-  }
+ if(quota.remaining<=0){
+  const msg=hasPass?(paidLimitMessage[input.locale]??paidLimitMessage['en-ca']):(freeLimitMessage[input.locale]??freeLimitMessage['en-ca']);
+  return json({error:msg,limitReached:true,quota},402);
+ }
+ if(!hasPass&&!checkFreeIpLimit(ip)){
+  return json({error:freeLimitMessage[input.locale]??freeLimitMessage['en-ca'],limitReached:true,quota},402);
  }
  const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
  try{

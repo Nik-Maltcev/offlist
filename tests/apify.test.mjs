@@ -4,7 +4,7 @@ import {actorInput, validSearchInput, signJob, readJob, apifyFetch, datasetPage}
 const input={role:'Designer',aliases:'дизайнер',language:'both',days:7};
 test('limits collection and passes selected freshness to Apify',()=>{
  const body=actorInput({...input,aliases:'a,b,c,d,e,f'});
- assert.equal(body.searchQueries.length,6);assert.equal(body.maxPosts,500);
+ assert.equal(body.searchQueries.length,6);assert.equal(body.maxPosts,250);
  assert.equal(body.postedLimit,'week');assert.equal(body.sortBy,'date');
  assert.equal(body.scrapeComments,false);assert.equal(body.scrapeReactions,false);
  assert.equal(body.profileScraperMode,'short');

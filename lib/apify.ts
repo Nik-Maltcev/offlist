@@ -5,6 +5,9 @@ import {periodOptions} from './search-period.ts';
 export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
 export const APIFY_ROOT = 'https://api.apify.com/v2';
 export const MAX_POSTS_PER_QUERY = 500;
+export const FREE_SEARCH_LIMIT = 2;
+export const FREE_APIFY_MAX_POSTS = 40;
+export const FREE_APIFY_MAX_QUERIES = 3;
 export const DATASET_PAGE_SIZE = 100;
 export type SearchInput = {role:string; aliases:string; language:string; days:number; locale?:'ru'|'en-ca'|'de'|'fr'|'pt-br';mode?:'jobs'|'freelance'|'hr';source?:PostSource};
 export type SearchJob = {runId:string; source?:PostSource;reddit?:{queryIndex:number;after?:string};queries:string[]; key:string; userId:string; expires:number; searchId?:string; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
@@ -14,11 +17,14 @@ const encoder = new TextEncoder();
 export function validSearchInput(b:any): b is SearchInput {
  return !!b && typeof b.role==='string' && !!b.role.trim() && b.role.length<=120 && typeof b.aliases==='string' && b.aliases.length<=300 && ['ru','en','both','de','fr','pt','de-en','fr-en','pt-en'].includes(b.language) && periodOptions(b.mode).includes(b.days) && (b.locale===undefined||['ru','en-ca','de','fr','pt-br'].includes(b.locale)) && (b.mode===undefined||['jobs','freelance','hr'].includes(b.mode)) && (b.source===undefined||['linkedin','reddit','threads'].includes(b.source)) && (b.source!=='threads'||b.mode==='hr') && (b.mode!=='hr'||(b.source!=='reddit'&&b.days!==0&&['ru','en','de','fr','pt'].includes(b.language)));
 }
-export function actorInput(b:SearchInput,aliases:string[]=[]) {
+export function actorInput(b:SearchInput,aliases:string[]=[],opts?:{maxPosts?:number;maxQueries?:number}) {
  // Verified 2026-10-28: this provider returned zero for nine Russian date-sorted
  // searches, but 150 records for Russian relevance-sorted controls. The exact
  // selected date range is still enforced server-side before AI analysis.
- return {searchQueries:queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language),maxPosts:MAX_POSTS_PER_QUERY,postedLimit:({0:'any',1:'24h',7:'week',14:'month',30:'month'} as Record<number,string>)[b.days],sortBy:b.mode==='hr'&&b.language==='ru'?'relevance':'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
+ const allQueries=queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language);
+ const searchQueries=opts?.maxQueries?allQueries.slice(0,opts.maxQueries):allQueries;
+ const maxPosts=opts?.maxPosts??MAX_POSTS_PER_QUERY;
+ return {searchQueries,maxPosts,postedLimit:({0:'any',1:'24h',7:'week',14:'month',30:'month'} as Record<number,string>)[b.days],sortBy:b.mode==='hr'&&b.language==='ru'?'relevance':'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
 }
 function encode(bytes:Uint8Array) {return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function decode(s:string) {return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}

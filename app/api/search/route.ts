@@ -2,7 +2,7 @@ import {mergeWarnings} from '../../../lib/warnings';
 import {THREADS_ACTOR_ID,threadsInput,normalizeThreads,threadsCoverageWarning,incompleteThreadsCoverage} from '../../../lib/threads';
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {normalize,type Filters} from '../../../lib/posts';
-import {ACTOR_ID,actorInput,apifyFetch,datasetPage,readJob,signJob,validSearchInput,type SearchJob,type ApifyRun} from '../../../lib/apify';
+import {ACTOR_ID,FREE_APIFY_MAX_POSTS,FREE_APIFY_MAX_QUERIES,FREE_SEARCH_LIMIT,actorInput,apifyFetch,datasetPage,readJob,signJob,validSearchInput,type SearchJob,type ApifyRun} from '../../../lib/apify';
 import {rolePlan,analyzePosts} from '../../../lib/deepseek';
 import {searchStore} from '../../../db/searches';
 import {FREE_POSTS,billingEnabled} from '../../../lib/paywall';
@@ -17,6 +17,30 @@ export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const ready=()=>Boolean(process.env.APIFY_TOKEN);
 const finishing=new Map<string,Promise<void>>();
+const freeIpRuns=new Map<string,number[]>();
+const FREE_IP_DAILY_LIMIT=3;
+const freeLimitMessage:Record<Locale,string>={
+ 'en-ca':'You have used your 2 free live searches. Unlock unlimited searches and full results with a Week Pass ($6.93 with code OFFLIST30).',
+ de:'Sie haben Ihre 2 kostenlosen Live-Suchen aufgebraucht. Schalten Sie mit dem Wochenpass unbegrenzte Suchen frei (6,93 $ mit Code OFFLIST30).',
+ fr:'Vous avez utilisé vos 2 recherches gratuites. Débloquez les recherches illimitées avec le Pass Semaine (6,93 $ avec le code OFFLIST30).',
+ 'pt-br':'Você já usou suas 2 buscas gratuitas. Libere buscas ilimitadas com o Passe Semanal (US$ 6,93 com o cupom OFFLIST30).',
+ ru:'Вы использовали 2 бесплатных поиска. Откройте полную выдачу и безлимитные поиски с недельным пропуском ($6.93 по промокоду OFFLIST30).',
+};
+function clientIp(request:Request):string{
+ return (request.headers.get('x-forwarded-for')||request.headers.get('cf-connecting-ip')||'').split(',')[0].trim();
+}
+function checkFreeIpLimit(ip:string,now=Date.now()):boolean{
+ if(!ip)return true;
+ const recent=(freeIpRuns.get(ip)||[]).filter(ts=>now-ts<86400000);
+ freeIpRuns.set(ip,recent);
+ return recent.length<FREE_IP_DAILY_LIMIT;
+}
+function recordFreeIpRun(ip:string,now=Date.now()){
+ if(!ip)return;
+ const recent=(freeIpRuns.get(ip)||[]).filter(ts=>now-ts<86400000);
+ recent.push(now);
+ freeIpRuns.set(ip,recent);
+}
 async function view(search:StoredSearch,userId:string,cursor=0){
  const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),plan=JSON.parse(search.plan_json),price=priceFor(JSON.parse(search.input_json).locale);
  const complete=search.status==='complete',posts=complete?await store.visible(search.id,paid,cursor):[];
@@ -97,17 +121,27 @@ export async function POST(request:Request){
  const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',mode:b.mode??'jobs',source:provider,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:b.mode!=='hr'&&provider==='linkedin'&&details.hrOnly===true,hiringOnly:details.hiringOnly===true};
  const fingerprint=JSON.stringify(input),store=searchStore();
  const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
+ const hasPass=await store.hasAnyActivePass(user.userId);
+ const ip=clientIp(request);
+ if(!hasPass){
+  const used=await store.nonFailedCount(user.userId);
+  if(used>=FREE_SEARCH_LIMIT||!checkFreeIpLimit(ip)){
+   return json({error:freeLimitMessage[input.locale]??freeLimitMessage['en-ca'],limitReached:true},402);
+  }
+ }
  const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
  try{
   const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY,input.language,input.mode);
   if(provider==='reddit'){
+   if(!hasPass)recordFreeIpRun(ip);
    const queries=redditQueries(input,plan.aliases),job:SearchJob={searchId:id,runId:'reddit',source:'reddit',reddit:{queryIndex:0},queries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
    await store.plan(id,{queries,aliases:plan.aliases,planSource:plan.source,source:provider},await signJob(job,process.env.REDDIT_CLIENT_SECRET!));
    return json(await view((await store.get(id,user.userId))!,user.userId));
   }
-  const actor=provider==='threads'?threadsInput(input,plan.aliases):actorInput(input,plan.aliases);
+  const actor=provider==='threads'?threadsInput(input,plan.aliases):actorInput(input,plan.aliases,hasPass?undefined:{maxPosts:FREE_APIFY_MAX_POSTS,maxQueries:FREE_APIFY_MAX_QUERIES});
   const actorId=provider==='threads'?THREADS_ACTOR_ID:ACTOR_ID;
   const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+actorId+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
+  if(!hasPass)recordFreeIpRun(ip);
   const job:SearchJob={searchId:id,source:provider,runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:[plan.warning,provider==='threads'?threadsCoverageWarning:''].filter(Boolean).join(' ')||undefined,planUsage:plan.usage};
   await store.plan(id,{queries:actor.searchQueries,aliases:plan.aliases,planSource:plan.source},await signJob(job,process.env.APIFY_TOKEN!));
   return json(await view((await store.get(id,user.userId))!,user.userId));

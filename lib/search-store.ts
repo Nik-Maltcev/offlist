@@ -20,6 +20,8 @@ export class SearchStore{
   const known=new Set<string>();for(let i=0;i<posts.length;i+=80){const ids=posts.slice(i,i+80).map(p=>p.id);if(!ids.length)continue;const rows=await this.db.prepare('SELECT post_id FROM search_posts WHERE search_id=? AND post_id IN ('+ids.map(()=>'?').join(',')+')').bind(id,...ids).all<{post_id:string}>();rows.results.forEach(r=>known.add(r.post_id));}return posts.filter(p=>!known.has(p.id));
  }
  async reusable(fingerprint:string,userId:string){return this.db.prepare("SELECT * FROM searches WHERE user_id=? AND fingerprint=? AND status!='failed' AND updated_at>? ORDER BY created_at DESC LIMIT 1").bind(userId,fingerprint,Date.now()-300000).first<StoredSearch>();}
+ async nonFailedCount(userId:string){const row=await this.db.prepare("SELECT COUNT(*) AS n FROM searches WHERE user_id=? AND status!='failed'").bind(userId).first<{n:number}>();return row?.n??0;}
+ async hasAnyActivePass(userId:string){return (await this.activeGrants(userId)).length>0;}
  async create(id:string,userId:string,fingerprint:string,input:unknown,role:string){const now=Date.now();await this.db.prepare('INSERT INTO searches(id,user_id,fingerprint,role,input_json,plan_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,userId,fingerprint,role,JSON.stringify(input),'{}','collecting',now,now).run();}
  async plan(id:string,plan:unknown,job:string){await this.db.prepare('UPDATE searches SET plan_json=?,job=?,updated_at=? WHERE id=?').bind(JSON.stringify(plan),job,Date.now(),id).run();}
  async fail(id:string,message:string){await this.db.prepare("UPDATE searches SET status='failed',warning=?,updated_at=? WHERE id=?").bind(message,Date.now(),id).run();}

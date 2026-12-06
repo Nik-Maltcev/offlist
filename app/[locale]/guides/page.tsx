@@ -97,6 +97,7 @@ export default async function GuidesIndexPage({params}:Props){
       <a href={'/'+locale+'/for-hr'}>{ui.modeLabels.hr}</a>
       <a href={'/'+locale+'/blog'}>{ui.blogLabel}</a>
       <a href={'/'+locale+'/guides'}>{ui.guidesLabel}</a>
+      <a href="mailto:contact@offlist.work">contact@offlist.work</a>
      </nav>
     </footer>
    </main>

@@ -92,6 +92,8 @@ export default async function BlogIndexPage({params}:Props){
       <a href={'/'+locale+'/freelance'}>{ui.modeLabels.freelance}</a>
       <a href={'/'+locale+'/for-hr'}>{ui.modeLabels.hr}</a>
       <a href={'/'+locale+'/blog'}>{ui.blogLabel}</a>
+      <a href={'/'+locale+'/guides'}>Guides</a>
+      <a href="mailto:contact@offlist.work">contact@offlist.work</a>
      </nav>
     </footer>
    </main>

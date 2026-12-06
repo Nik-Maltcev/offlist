@@ -18,7 +18,7 @@ const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache
 const ready=()=>Boolean(process.env.APIFY_TOKEN);
 const finishing=new Map<string,Promise<void>>();
 const freeIpRuns=new Map<string,number[]>();
-const FREE_IP_DAILY_LIMIT=3;
+const FREE_IP_DAILY_LIMIT=2;
 const freeLimitMessage:Record<Locale,string>={
  'en-ca':'You have used your 2 free live searches. Unlock unlimited searches and full results with a Week Pass ($6.93 with code OFFLIST30).',
  de:'Sie haben Ihre 2 kostenlosen Live-Suchen aufgebraucht. Schalten Sie mit dem Wochenpass unbegrenzte Suchen frei (6,93 $ mit Code OFFLIST30).',

@@ -1,7 +1,7 @@
 import {mergeWarnings} from './warnings.ts';
 import {assess,type Filters,type Post} from './posts.ts';
 import {FREE_POSTS} from './paywall.ts';
-import {FREE_SEARCH_LIMIT} from './apify.ts';
+import {FREE_SEARCH_LIMIT,FREE_SEARCH_WINDOW_MS} from './apify.ts';
 import {isPaidPlan,searchesFor} from './plans.ts';
 import type {SearchMode} from './freelance.ts';
 export type SearchQuota={used:number;limit:number;remaining:number;paid:boolean};
@@ -23,18 +23,17 @@ export class SearchStore{
   const known=new Set<string>();for(let i=0;i<posts.length;i+=80){const ids=posts.slice(i,i+80).map(p=>p.id);if(!ids.length)continue;const rows=await this.db.prepare('SELECT post_id FROM search_posts WHERE search_id=? AND post_id IN ('+ids.map(()=>'?').join(',')+')').bind(id,...ids).all<{post_id:string}>();rows.results.forEach(r=>known.add(r.post_id));}return posts.filter(p=>!known.has(p.id));
  }
  async reusable(fingerprint:string,userId:string){return this.db.prepare("SELECT * FROM searches WHERE user_id=? AND fingerprint=? AND status!='failed' AND updated_at>? ORDER BY created_at DESC LIMIT 1").bind(userId,fingerprint,Date.now()-300000).first<StoredSearch>();}
- async nonFailedCount(userId:string){const row=await this.db.prepare("SELECT COUNT(*) AS n FROM searches WHERE user_id=? AND status!='failed'").bind(userId).first<{n:number}>();return row?.n??0;}
+ async nonFailedCount(userId:string,since=0){const row=await this.db.prepare("SELECT COUNT(*) AS n FROM searches WHERE user_id=? AND status!='failed' AND created_at>=?").bind(userId,since).first<{n:number}>();return row?.n??0;}
  async hasAnyActivePass(userId:string){return (await this.activeGrants(userId)).length>0;}
  async searchQuota(userId:string):Promise<SearchQuota>{
   const grants=await this.activeGrants(userId);
   if(grants.length){
    const limit=grants.reduce((sum,g)=>sum+(isPaidPlan(g.plan)?searchesFor(g.plan):3),0);
    const since=Math.min(...grants.map(g=>g.startedAt));
-   const row=await this.db.prepare("SELECT COUNT(*) AS n FROM searches WHERE user_id=? AND status!='failed' AND created_at>=?").bind(userId,since).first<{n:number}>();
-   const used=row?.n??0;
+   const used=await this.nonFailedCount(userId,since);
    return {used,limit,remaining:Math.max(0,limit-used),paid:true};
   }
-  const used=await this.nonFailedCount(userId);
+  const used=await this.nonFailedCount(userId,Date.now()-FREE_SEARCH_WINDOW_MS);
   return {used,limit:FREE_SEARCH_LIMIT,remaining:Math.max(0,FREE_SEARCH_LIMIT-used),paid:false};
  }
  async create(id:string,userId:string,fingerprint:string,input:unknown,role:string){const now=Date.now();await this.db.prepare('INSERT INTO searches(id,user_id,fingerprint,role,input_json,plan_json,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)').bind(id,userId,fingerprint,role,JSON.stringify(input),'{}','collecting',now,now).run();}

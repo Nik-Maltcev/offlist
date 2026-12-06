@@ -20,11 +20,11 @@ const finishing=new Map<string,Promise<void>>();
 const freeIpRuns=new Map<string,number[]>();
 const FREE_IP_DAILY_LIMIT=2;
 const freeLimitMessage:Record<Locale,string>={
- 'en-ca':'You have used your 2 free live searches. Unlock unlimited searches and full results with a Week Pass ($6.93 with code OFFLIST30).',
- de:'Sie haben Ihre 2 kostenlosen Live-Suchen aufgebraucht. Schalten Sie mit dem Wochenpass unbegrenzte Suchen frei (6,93 $ mit Code OFFLIST30).',
- fr:'Vous avez utilisé vos 2 recherches gratuites. Débloquez les recherches illimitées avec le Pass Semaine (6,93 $ avec le code OFFLIST30).',
- 'pt-br':'Você já usou suas 2 buscas gratuitas. Libere buscas ilimitadas com o Passe Semanal (US$ 6,93 com o cupom OFFLIST30).',
- ru:'Вы использовали 2 бесплатных поиска. Откройте полную выдачу и безлимитные поиски с недельным пропуском ($6.93 по промокоду OFFLIST30).',
+ 'en-ca':'You have used your 3 free live searches this month. Unlock full results with 3 searches ($6.93 with code OFFLIST30) or 10 searches ($24.90).',
+ de:'Sie haben Ihre 3 kostenlosen Live-Suchen in diesem Monat aufgebraucht. Schalten Sie 3 komplette Suchen (6,93 $ mit Code OFFLIST30) oder 10 Suchen (24,90 $) frei.',
+ fr:'Vous avez utilisé vos 3 recherches gratuites ce mois-ci. Débloquez 3 recherches complètes (6,93 $ avec OFFLIST30) ou 10 recherches (24,90 $).',
+ 'pt-br':'Você usou suas 3 buscas gratuitas neste mês. Libere 3 buscas completas (US$ 6,93 com OFFLIST30) ou 10 buscas (US$ 24,90).',
+ ru:'Вы использовали 3 бесплатных поиска за этот месяц. Откройте полную выдачу: 3 поиска ($6.93 по промокоду OFFLIST30) или 10 поисков ($24.90).',
 };
 const paidLimitMessage:Record<Locale,string>={
  'en-ca':'You have used all searches in your current pack. Add another 3-search ($9.90) or 10-search ($24.90) pack to continue.',

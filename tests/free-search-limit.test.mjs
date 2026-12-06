@@ -4,7 +4,7 @@ import {actorInput,FREE_APIFY_MAX_POSTS,FREE_APIFY_MAX_QUERIES,FREE_SEARCH_LIMIT
 import {searchesFor} from '../lib/plans.ts';
 
 test('free tier caps Apify actorInput to 40x3 and paid tier uses 250x6 with 3/10 search packs',()=>{
- assert.equal(FREE_SEARCH_LIMIT,2);
+ assert.equal(FREE_SEARCH_LIMIT,3);
  assert.equal(MAX_POSTS_PER_QUERY,250);
  assert.equal(searchesFor('week'),3);
  assert.equal(searchesFor('month'),10);

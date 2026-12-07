@@ -13,18 +13,33 @@ const seeking = /(?:ищу\s+(?:работу|новую\s+работу|вака�
 const closed = /(?:вакансия\s+закрыта|позиция\s+закрыта|position\s+(?:is\s+)?filled|no longer hiring|vaga\s+(?:foi\s+)?(?:fechada|preenchida)|posi[cç][aã]o\s+(?:foi\s+)?preenchida|n[aã]o\s+estamos\s+mais\s+contratando)/iu;
 const hr = /(?:recruit|talent acquisition|people partner|human resources|personalwesen|personalreferent|ressources humaines|recrutement|recrutamento|recrutador[a]?|recursos\s+humanos|\brh\b|\bhr\b|рекрутер|подбор персонала|эйчар)/iu;
 export function terms(f: Pick<Filters,'role'|'aliases'>) { return expandedTerms(f.role,f.aliases); }
-export function queries(f: Pick<Filters,'role'|'aliases'|'mode'>, language:string) {
+export function queries(f: Pick<Filters,'role'|'aliases'|'mode'>&{location?:string}, language:string) {
   const titles=searchTerms(f.role,f.aliases,f.mode==='hr'&&language==='ru'?'both':language);
-  if(f.mode==='hr')return candidateQueries(titles,language);
-  if(f.mode==='freelance')return freelanceQueries(titles,language);
+  const loc=(f.location||'').replace(/["\\\n\r]/g,' ').trim();
   const quote=(s:string)=>'"'+s.replace(/["\\\n\r]/g,' ').trim()+'"';
+  if(f.mode==='hr'){
+    const base=candidateQueries(titles,language);
+    return loc&&base.length?[quote(titles[0])+' '+quote(loc),...base.slice(0,Math.max(1,base.length-1))]:base;
+  }
+  if(f.mode==='freelance'){
+    const base=freelanceQueries(titles,language);
+    return loc&&base.length?[quote(titles[0])+' '+quote(loc),...base.slice(0,Math.max(1,base.length-1))]:base;
+  }
   // One broad query keeps inflections/unusual wording; phrase queries reduce loose keyword spam.
   const selected=titles.map((title,i)=>i>0&&/\s/.test(title)?quote(title):title);
   if(titles.length>=4){
     const translated=titles.find(title=>!/[а-я]/i.test(title))??titles[0];
     const target=fold(translated)===fold(titles[0])?quote(translated):`(${quote(translated)} OR ${quote(titles[0])})`;
     const signals=language.startsWith('de')?'hiring OR "wir suchen" OR "wir stellen ein" OR gesucht':language.startsWith('fr')?'hiring OR "nous recrutons" OR "nous recherchons" OR recrutement':language.startsWith('pt')?'hiring OR "estamos contratando" OR "vaga aberta" OR contratando':language==='en'?'hiring OR vacancy OR "join our team"':'hiring OR вакансия OR ищем OR "join our team"';
-    selected[selected.length-1]=`${target} AND (${signals})`;
+    selected[selected.length-1]=loc?`${quote(translated)} ${quote(loc)} AND (${signals})`:`${target} AND (${signals})`;
+  }
+  if(loc){
+    const locQuery=`${quote(titles[0])} ${quote(loc)}`;
+    if(!selected.includes(locQuery)){
+      if(selected.length>=2)selected.splice(1,0,locQuery);
+      else selected.push(locQuery);
+      if(selected.length>6)selected.splice(selected.length-2,1);
+    }
   }
   return selected;
 }

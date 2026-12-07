@@ -10,7 +10,7 @@ export const FREE_SEARCH_WINDOW_MS = 30 * 86400000;
 export const FREE_APIFY_MAX_POSTS = 40;
 export const FREE_APIFY_MAX_QUERIES = 3;
 export const DATASET_PAGE_SIZE = 100;
-export type SearchInput = {role:string; aliases:string; language:string; days:number; locale?:'ru'|'en-ca'|'de'|'fr'|'pt-br';mode?:'jobs'|'freelance'|'hr';source?:PostSource};
+export type SearchInput = {role:string; aliases:string; language:string; days:number; location?:string; locale?:'ru'|'en-ca'|'de'|'fr'|'pt-br';mode?:'jobs'|'freelance'|'hr';source?:PostSource};
 export type SearchJob = {runId:string; source?:PostSource;reddit?:{queryIndex:number;after?:string};queries:string[]; key:string; userId:string; expires:number; searchId?:string; offset?:number; total?:number; role?:string; aliases?:string[]; planSource?:string; warning?:string; planUsage?:{promptTokens:number;completionTokens:number}};
 export type ApifyRun = {id:string; actId:string; status:string; defaultDatasetId:string; usageTotalUsd:number};
 const encoder = new TextEncoder();
@@ -23,7 +23,9 @@ export function actorInput(b:SearchInput,aliases:string[]=[],opts?:{maxPosts?:nu
  // searches, but 150 records for Russian relevance-sorted controls. The exact
  // selected date range is still enforced server-side before AI analysis.
  const allQueries=queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language);
- const searchQueries=opts?.maxQueries?allQueries.slice(0,opts.maxQueries):allQueries;
+ const searchQueries=opts?.maxQueries&&allQueries.length>opts.maxQueries
+  ?[...allQueries.slice(0,opts.maxQueries-1),allQueries[allQueries.length-1]]
+  :allQueries;
  const maxPosts=opts?.maxPosts??MAX_POSTS_PER_QUERY;
  return {searchQueries,maxPosts,postedLimit:({0:'any',1:'24h',7:'week',14:'month',30:'month'} as Record<number,string>)[b.days],sortBy:b.mode==='hr'&&b.language==='ru'?'relevance':'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};
 }

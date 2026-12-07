@@ -41,7 +41,7 @@ export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan
       const glyph=cardSource==='threads'?'@':cardSource==='reddit'?'r/':'in';
       const label=cardSource==='threads'?'Threads':cardSource==='reddit'?'Reddit':'LinkedIn';
       return (
-      <article className="post-card" key={p.id}>
+      <article className="post-card landing-sample-card" key={p.id} role="button" tabIndex={0} onClick={()=>{const el=document.getElementById('role');el?.scrollIntoView({behavior:'smooth',block:'center'});el?.focus();}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const el=document.getElementById('role');el?.scrollIntoView({behavior:'smooth',block:'center'});el?.focus();}}}>
        <div className="post-head">
         <span className={'provider-mark '+cardSource}>{glyph}</span>
         <div className="author">

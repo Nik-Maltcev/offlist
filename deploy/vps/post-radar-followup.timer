@@ -1,0 +1,9 @@
+[Unit]
+Description=Hourly check for 24h unpaid Offlist signups follow-up email
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

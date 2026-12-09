@@ -51,11 +51,13 @@ function recordFreeIpRun(ip:string,now=Date.now()){
 async function view(search:StoredSearch,userId:string,cursor=0){
  const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),quota=await store.searchQuota(userId),plan=JSON.parse(search.plan_json),price=priceFor(JSON.parse(search.input_json).locale);
  const complete=search.status==='complete',posts=complete?await store.visible(search.id,paid,cursor):[];
+ const lockedCount=complete&&!paid?Math.max(0,counts.matching-FREE_POSTS):0;
+ const lockedPreviews=lockedCount>0?await store.lockedPreviews(search.id,3):[];
  return {searchId:search.id,role:search.role,source:postSource(JSON.parse(search.input_json).source),filters:JSON.parse(search.input_json),queries:plan.queries??[],aliases:plan.aliases??[],planSource:plan.planSource??'dictionary',
-  posts,pending:!complete&&search.status!=='failed',job:search.job||undefined,status:search.status,warning:mergeWarnings(search.warning)||undefined,
+  posts,lockedPreviews,pending:!complete&&search.status!=='failed',job:search.job||undefined,status:search.status,warning:mergeWarnings(search.warning)||undefined,
   progress:{processed:search.processed,total:search.total},matchingCount:counts.matching,quota,
   nextCursor:complete&&paid&&cursor+posts.length<counts.total?cursor+posts.length:undefined,
-  access:{paid,freeLimit:FREE_POSTS,lockedCount:complete&&!paid?Math.max(0,counts.matching-FREE_POSTS):0,priceCents:price.amountCents,currency:price.currency,billingReady:billingEnabled()}};
+  access:{paid,freeLimit:FREE_POSTS,lockedCount,priceCents:price.amountCents,currency:price.currency,billingReady:billingEnabled()}};
 }
 async function processRedditPage(job:SearchJob,userId:string,search:StoredSearch){
  const store=searchStore(),offset=job.offset??0,key=search.id+':'+offset+':'+job.reddit!.queryIndex;let work=finishing.get(key);

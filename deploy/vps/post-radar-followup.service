@@ -1,0 +1,10 @@
+[Unit]
+Description=Send one-time 24h Offlist follow-up email with OFFLIST30 to unpaid signups
+After=network-online.target post-radar.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/post-radar/app.env
+Environment=POST_RADAR_STATE=/var/lib/post-radar
+ExecStart=/opt/post-radar/node/bin/node /opt/post-radar/runtime/followup-emails.mjs

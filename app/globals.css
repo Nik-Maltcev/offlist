@@ -1859,3 +1859,33 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 }
 .landing-sample-card{cursor:pointer;transition:border-color .12s,box-shadow .12s}
 .landing-sample-card:hover{border-color:#1d4ed8;box-shadow:0 2px 8px rgba(29,78,216,.08)}
+
+/* --- BLURRED PREVIEW CARDS ABOVE PAYWALL --- */
+.paywall-wrap{display:flex;flex-direction:column;gap:0}
+.paywall-blur-stack{
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ margin-bottom:-24px;
+ overflow:hidden;
+ max-height:340px;
+}
+.post-card.is-locked-preview{
+ user-select:none;
+ pointer-events:none;
+ opacity:.92;
+}
+.blur-text{
+ filter:blur(5.5px);
+ user-select:none;
+ pointer-events:none;
+}
+.paywall-blur-fade{
+ position:absolute;
+ inset:auto 0 0 0;
+ height:120px;
+ background:linear-gradient(180deg,rgba(238,241,245,0) 0%,rgba(238,241,245,.92) 72%,#eef1f5 100%);
+ pointer-events:none;
+}
+.paywall-wrap .paywall{position:relative;z-index:2}

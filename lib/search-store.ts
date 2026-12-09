@@ -5,6 +5,7 @@ import {FREE_SEARCH_LIMIT,FREE_SEARCH_WINDOW_MS} from './apify.ts';
 import {isPaidPlan,searchesFor} from './plans.ts';
 import type {SearchMode} from './freelance.ts';
 export type SearchQuota={used:number;limit:number;remaining:number;paid:boolean};
+export type LockedPreview={source:string;postedAt:number|null;isHiring:boolean};
 export type StoredSearch={id:string;user_id:string;fingerprint:string;role:string;input_json:string;plan_json:string;job:string;status:string;processed:number;total:number;cost_usd:number;tokens:number;warning:string;created_at:number;updated_at:number};
 const normRole=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 export class SearchStore{
@@ -63,6 +64,10 @@ export class SearchStore{
   const query=paid?'SELECT post_json FROM search_posts WHERE search_id=? ORDER BY ordinal,post_id LIMIT 100 OFFSET ?':'SELECT post_json FROM search_posts WHERE search_id=? AND eligible=1 ORDER BY score DESC,posted_at DESC,post_id LIMIT '+FREE_POSTS;
   const statement=paid?this.db.prepare(query).bind(id,cursor):this.db.prepare(query).bind(id);
   const rows=(await statement.all<{post_json:string}>()).results;return rows.map(r=>JSON.parse(r.post_json) as Post);
+ }
+ async lockedPreviews(id:string,limit=3):Promise<LockedPreview[]>{
+  const rows=(await this.db.prepare('SELECT post_json,score,posted_at FROM search_posts WHERE search_id=? AND eligible=1 ORDER BY score DESC,posted_at DESC,post_id LIMIT ? OFFSET ?').bind(id,limit,FREE_POSTS).all<{post_json:string;score:number;posted_at:number}>()).results;
+  return rows.map(r=>{let src='linkedin';try{src=String(JSON.parse(r.post_json).source||'linkedin');}catch{}return {source:src,postedAt:r.posted_at||null,isHiring:r.score>=3};});
  }
  async saveCheckout(sessionId:string,id:string,userId:string){await this.db.prepare('INSERT OR IGNORE INTO checkouts(session_id,search_id,user_id,status,created_at) VALUES(?,?,?,?,?)').bind(sessionId,id,userId,'pending',Date.now()).run();}
  async checkout(id:string,userId:string,sessionId?:string){return sessionId?this.db.prepare('SELECT * FROM checkouts WHERE search_id=? AND user_id=? AND session_id=?').bind(id,userId,sessionId).first<{session_id:string;status:string}>():this.db.prepare('SELECT * FROM checkouts WHERE search_id=? AND user_id=? ORDER BY created_at DESC LIMIT 1').bind(id,userId).first<{session_id:string;status:string}>();}

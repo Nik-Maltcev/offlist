@@ -16,7 +16,7 @@ Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listin
 
 ## Pricing (USD)
 
-- **Free tier**: First 20 matching posts of every search are free after sign-in.
+- **Free tier**: 3 free live searches per month (first 10 matching posts of each search are free after sign-in).
 - **Jobs / Freelance Week Pass**: $9.90 one-time (7 days, 1 role, full results + personal board).
 - **Jobs / Freelance Monthly**: $24.90/month (30 days, up to 2 roles, full results + personal board + weekly updates, cancel anytime).
 - **FOR HR Week Pass**: $19.90 one-time (7 days, 1 role, full results + personal board).

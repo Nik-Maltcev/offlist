@@ -32,7 +32,7 @@ test('contact authorization respects ownership and the fixed twenty free posts, 
  const {db}=fixture(t),searches=new SearchStore(db),input={role:'Recruiter',aliases:'',days:0,location:'',remote:false,hrOnly:false,hiringOnly:false};
  await searches.create('search','owner','f',input,'Recruiter');const posts=Array.from({length:110},(_,i)=>({id:String(i),author:'Recruiter',text:'We are hiring a recruiter '+i,headline:'HR',url:'',profileUrl:url,postedAt:Date.now()-i}));
  await searches.append(await searches.get('search','owner'),posts,0,110,110,true,'',0,0,'');
- assert.equal((await searches.contactPost('search','owner','0')).id,'0');assert.equal(await searches.contactPost('search','owner','20'),null);assert.equal(await searches.contactPost('search','intruder','0'),null);
+ assert.equal((await searches.contactPost('search','owner','0')).id,'0');assert.equal(await searches.contactPost('search','owner','10'),null);assert.equal(await searches.contactPost('search','intruder','0'),null);
  await searches.saveCheckout('paid','search','owner');await searches.confirm('paid','search','owner');assert.equal((await searches.contactPost('search','owner','109')).id,'109');assert.equal(await searches.contactPost('search','intruder','109'),null);
 });
 test('Apify starts once, resumes across requests, records no-match and permits explicit FullEnrich fallback only then',async t=>{

@@ -3,11 +3,11 @@ import {planForMode,plansFor,PLANS,type PaidPlan} from './plans.ts';
 import {boardSegment,type SearchMode} from './freelance.ts';
 import type {Locale} from './locales.ts';
 import {discountedCents,isSeoPromoCode,SEO_PROMO_CODE} from './promo.ts';
-export const FREE_POSTS=20;
+export const FREE_POSTS=10;
 export function paypalEnabled(){return !!process.env.PAYPAL_CLIENT_ID&&!!process.env.PAYPAL_CLIENT_SECRET&&process.env.PAYPAL_PAYMENTS_ENABLED==='true';}
 export function billingEnabled(){return paypalEnabled();}
 export function paypalBase(){return process.env.PAYPAL_ENV==='live'?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';}
-const DISABLED='Приём платежей ещё не подключён. Бесплатные 20 постов доступны.';
+const DISABLED='Приём платежей ещё не подключён. Бесплатные 10 постов доступны.';
 const UNAVAILABLE='Платёжный сервис временно недоступен. Доступ не изменён, повторите позже.';
 let tokenCache:{value:string;expires:number}|null=null;
 async function paypalToken(){

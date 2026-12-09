@@ -29,10 +29,10 @@ function mockPaypal(t,getOrder,captureOrder){let orderCalls=0,captureCalls=0;
   orderCalls++;assert.equal(options.headers.Authorization,'Bearer test-token');assert.ok(!u.includes('secret_test'));return new Response(JSON.stringify(getOrder));});
  return {orderCalls:()=>orderCalls,captureCalls:()=>captureCalls};
 }
-test('free access returns a fixed twenty eligible posts, regardless of requested cursor',async t=>{
+test('free access returns a fixed ten eligible posts, regardless of requested cursor',async t=>{
  const {store,close}=fixture();t.after(close);await populate(store);
- const free=await store.visible('search-1',false);assert.equal(free.length,20);assert.deepEqual(free.map(p=>p.id),Array.from({length:20},(_,i)=>String(i)));
- assert.deepEqual(await store.visible('search-1',false,20),free);assert.deepEqual(await store.visible('search-1',false,500),free);
+ const free=await store.visible('search-1',false);assert.equal(free.length,10);assert.deepEqual(free.map(p=>p.id),Array.from({length:10},(_,i)=>String(i)));
+ assert.deepEqual(await store.visible('search-1',false,10),free);assert.deepEqual(await store.visible('search-1',false,500),free);
  assert.equal(JSON.stringify(free).includes('posts/job-34'),false);
  assert.equal((await store.counts('search-1')).matching,35);
 });

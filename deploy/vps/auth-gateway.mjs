@@ -6,19 +6,29 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {accountPage} from './account-page.mjs';
 
-const cookieName='__Host-offlist_session',digest=value=>createHash('sha256').update(value).digest('hex');
+const cookieName='__Host-offlist_session',oauthCookieName='__Host-offlist_oauth',digest=value=>createHash('sha256').update(value).digest('hex');
 export function safeReturn(value){try{const url=new URL(value||'/en-ca','https://offlist.work');return url.origin==='https://offlist.work'&&!url.pathname.startsWith('/auth')?url.pathname+url.search:'/en-ca';}catch{return '/en-ca';}}
-export function createGateway({database,origin='https://offlist.work',upstream='http://127.0.0.1:8787',secure=true,clock=Date.now,sendMail,mailReady=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM)}={}){
+export function createGateway({database,origin='https://offlist.work',upstream='http://127.0.0.1:8787',secure=true,clock=Date.now,sendMail,mailReady=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM),googleClientId=process.env.GOOGLE_CLIENT_ID||'',googleClientSecret=process.env.GOOGLE_CLIENT_SECRET||''}={}){
+ const googleReady=Boolean(googleClientId&&googleClientSecret);
  const db=new DatabaseSync(database);
  db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS email_accounts(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
  CREATE TABLE IF NOT EXISTS magic_links(hash TEXT PRIMARY KEY,email TEXT NOT NULL,return_to TEXT NOT NULL,expires_at INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS oauth_states(hash TEXT PRIMARY KEY,return_to TEXT NOT NULL,expires_at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at INTEGER NOT NULL);`);
  const sessionCookie=(value,age)=>`${secure?cookieName:'offlist_session'}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure?'; Secure':''}`;
+ const oauthCookie=(value,age)=>`${secure?oauthCookieName:'offlist_oauth'}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure?'; Secure':''}`;
  function limited(key,max,window){const now=clock();db.prepare('DELETE FROM limits WHERE expires_at<?').run(now);db.prepare('INSERT INTO limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1').run(key,now+window);return db.prepare('SELECT count FROM limits WHERE key=?').get(key).count>max;}
- function tokenCookie(req){return (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith((secure?cookieName:'offlist_session')+'='))?.split('=')[1];}
+ function getCookie(req,name){return (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.split('=')[1];}
+ function tokenCookie(req){return getCookie(req,secure?cookieName:'offlist_session');}
+ function notifyNewSignup(email,returnTo,method){
+  if(!process.env.ADMIN_ALERT_EMAIL||!process.env.RESEND_API_KEY||!process.env.RESEND_FROM)return;
+  const safeEmail=email.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const safePath=safeReturn(returnTo).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.RESEND_FROM,to:[process.env.ADMIN_ALERT_EMAIL],subject:`👤 Новая регистрация Offlist (${method}): ${email}`,html:`<div style="background:#eef1f5;padding:20px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:0 auto;border:1px solid #c6ccd6;background:#ffffff;padding:20px"><h2 style="margin:0 0 10px;font-size:18px;color:#111315">Новый пользователь на Offlist</h2><p style="margin:0 0 8px;font-size:14px;color:#1e293b"><strong>Email:</strong> ${safeEmail}</p><p style="margin:0 0 8px;font-size:13px;color:#475569"><strong>Способ:</strong> ${method}</p><p style="margin:0;font-size:13px;color:#475569"><strong>Страница входа:</strong> ${safePath}</p></div></div>`}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+ }
  function identity(req){const token=tokenCookie(req);if(!token||!/^[a-f0-9]{64}$/.test(token))return null;return db.prepare('SELECT a.id,a.email FROM sessions JOIN email_accounts a ON a.id=sessions.user_id WHERE sessions.hash=? AND expires_at>?').get(digest(token),clock())??null;}
  const send=sendMail||async function({email,url}){
   let mailLocale='en';try{const rt=new URL(url).searchParams.get('return_to')||'';mailLocale=rt.startsWith('/de')?'de':rt.startsWith('/fr')?'fr':rt.startsWith('/pt-br')?'pt':'en';}catch{}
@@ -31,7 +41,7 @@ export function createGateway({database,origin='https://offlist.work',upstream='
   const url=new URL(req.url,origin),user=identity(req),ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress);
   const reply=(status,body,type='application/json')=>{res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(type==='application/json'?JSON.stringify(body):body);};
   const redirect=destination=>{res.writeHead(303,{Location:destination,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.end();};
-  const page=(status,options={})=>{res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");res.setHeader('X-Robots-Tag','noindex, nofollow');return reply(status,accountPage({user,mailReady,returnTo:safeReturn(url.searchParams.get('return_to')),...options}),'text/html');};
+  const page=(status,options={})=>{res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");res.setHeader('X-Robots-Tag','noindex, nofollow');return reply(status,accountPage({user,mailReady,googleReady,returnTo:safeReturn(url.searchParams.get('return_to')),...options}),'text/html');};
   const form=async()=>{let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)throw new Error('Form too large.');}return new URLSearchParams(raw);};
   try{
    if(url.origin!==origin||!req.url.startsWith('/')||req.url.startsWith('//'))return reply(400,{error:'Invalid request URL.'});
@@ -70,12 +80,43 @@ export function createGateway({database,origin='https://offlist.work',upstream='
      const account=db.prepare('SELECT id FROM email_accounts WHERE email=?').get(link.email),age=30*86400;sessionToken=randomBytes(32).toString('hex');
      db.prepare('DELETE FROM sessions WHERE expires_at<?').run(clock());db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(sessionToken),account.id,clock()+age*1000);db.exec('COMMIT');
     }catch(e){db.exec('ROLLBACK');throw e;}
-    if(isNewUser&&process.env.ADMIN_ALERT_EMAIL&&process.env.RESEND_API_KEY&&process.env.RESEND_FROM){
-     const safeEmail=link.email.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-     const safePath=safeReturn(link.return_to).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-     fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.RESEND_FROM,to:[process.env.ADMIN_ALERT_EMAIL],subject:`👤 Новая регистрация Offlist: ${link.email}`,html:`<div style="background:#eef1f5;padding:20px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:0 auto;border:1px solid #c6ccd6;background:#ffffff;padding:20px"><h2 style="margin:0 0 10px;font-size:18px;color:#111315">Новый пользователь на Offlist</h2><p style="margin:0 0 8px;font-size:14px;color:#1e293b"><strong>Email:</strong> ${safeEmail}</p><p style="margin:0;font-size:13px;color:#475569"><strong>Страница входа:</strong> ${safePath}</p></div></div>`}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
-    }
+    if(isNewUser)notifyNewSignup(link.email,link.return_to,'Magic Link');
     res.setHeader('Set-Cookie',sessionCookie(sessionToken,30*86400));return redirect(safeReturn(link.return_to));
+   }
+   if(url.pathname==='/auth/google'&&req.method==='GET'){
+    if(!googleReady)return page(503,{error:'Google sign-in is not configured yet.'});
+    const returnTo=safeReturn(url.searchParams.get('return_to'));
+    const state=randomBytes(24).toString('hex');
+    db.prepare('DELETE FROM oauth_states WHERE expires_at<?').run(clock());
+    db.prepare('INSERT INTO oauth_states VALUES(?,?,?)').run(digest(state),returnTo,clock()+10*60000);
+    const params=new URLSearchParams({client_id:googleClientId,redirect_uri:origin+'/auth/google/callback',response_type:'code',scope:'openid email profile',state,prompt:'select_account'});
+    res.setHeader('Set-Cookie',oauthCookie(state,600));
+    return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+params.toString());
+   }
+   if(url.pathname==='/auth/google/callback'&&req.method==='GET'){
+    if(!googleReady)return page(503,{error:'Google sign-in is not configured yet.'});
+    const code=url.searchParams.get('code')||'',state=url.searchParams.get('state')||'',cookieState=getCookie(req,secure?oauthCookieName:'offlist_oauth')||'';
+    if(!code||!/^[a-f0-9]{48}$/.test(state)||state!==cookieState)return page(400,{error:'Google sign-in session expired. Please try again.'});
+    const saved=db.prepare('DELETE FROM oauth_states WHERE hash=? AND expires_at>? RETURNING return_to').get(digest(state),clock());
+    if(!saved)return page(400,{error:'Google sign-in session expired. Please try again.'});
+    const tokenRes=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:googleClientId,client_secret:googleClientSecret,redirect_uri:origin+'/auth/google/callback',grant_type:'authorization_code'}),signal:AbortSignal.timeout(15000)});
+    if(!tokenRes.ok)return page(502,{error:'Could not complete Google sign-in. Please try again.'});
+    const tokenData=await tokenRes.json();
+    const infoRes=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(tokenData.id_token||''),{signal:AbortSignal.timeout(15000)});
+    if(!infoRes.ok)return page(502,{error:'Could not verify Google account. Please try again.'});
+    const info=await infoRes.json();
+    const email=String(info.email||'').trim().toLowerCase();
+    if(info.aud!==googleClientId||info.email_verified!=='true'||!email)return page(400,{error:'Google account email could not be verified.'});
+    db.exec('BEGIN IMMEDIATE');let sessionToken,isNewUser=false;
+    try{
+     const ins=db.prepare('INSERT INTO email_accounts VALUES(?,?,?) ON CONFLICT(email) DO NOTHING').run('offlist-'+randomUUID(),email,clock());
+     isNewUser=ins.changes>0;
+     const account=db.prepare('SELECT id FROM email_accounts WHERE email=?').get(email),age=30*86400;sessionToken=randomBytes(32).toString('hex');
+     db.prepare('DELETE FROM sessions WHERE expires_at<?').run(clock());db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(sessionToken),account.id,clock()+age*1000);db.exec('COMMIT');
+    }catch(e){db.exec('ROLLBACK');throw e;}
+    if(isNewUser)notifyNewSignup(email,saved.return_to,'Google OAuth');
+    res.setHeader('Set-Cookie',[sessionCookie(sessionToken,30*86400),oauthCookie('',0)]);
+    return redirect(safeReturn(saved.return_to));
    }
    if(url.pathname.startsWith('/auth'))return reply(404,{error:'Not found.'});
    if(url.pathname==='/signin-with-chatgpt')return redirect('/auth?return_to='+encodeURIComponent(safeReturn(url.searchParams.get('return_to'))));

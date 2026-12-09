@@ -37,7 +37,7 @@ export const seoPromoCopy:Record<SiteLocale,SeoPromoCopy>={
  'en-ca':{
   badge:'First-purchase offer · -30%',
   heading:'Get 30% off your first Offlist Week Pass',
-  body:'Start with 20 matching posts free after sign-in, then unlock full search results and your personal board for $6.93 (instead of $9.90) — or $13.93 for FOR HR.',
+  body:'Start with 10 matching posts free after sign-in, then unlock full search results and your personal board for $6.93 (instead of $9.90) — or $13.93 for FOR HR.',
   codeLabel:'Promo code',
   copyLabel:'Copy code',
   copiedLabel:'Copied!',
@@ -47,7 +47,7 @@ export const seoPromoCopy:Record<SiteLocale,SeoPromoCopy>={
  de:{
   badge:'Erstbesteller-Angebot · -30 %',
   heading:'30 % Rabatt auf Ihren ersten Offlist-Wochenpass',
-  body:'Starten Sie mit 20 kostenlosen passenden Beiträgen nach Anmeldung und schalten Sie die volle Suche für 6,93 $ (statt 9,90 $) frei — bzw. 13,93 $ für FÜR HR.',
+  body:'Starten Sie mit 10 kostenlosen passenden Beiträgen nach Anmeldung und schalten Sie die volle Suche für 6,93 $ (statt 9,90 $) frei — bzw. 13,93 $ für FÜR HR.',
   codeLabel:'Rabattcode',
   copyLabel:'Code kopieren',
   copiedLabel:'Kopiert!',
@@ -57,7 +57,7 @@ export const seoPromoCopy:Record<SiteLocale,SeoPromoCopy>={
  fr:{
   badge:'Offre première commande · -30 %',
   heading:'-30 % sur votre premier Pass Semaine Offlist',
-  body:'Commencez avec 20 posts pertinents gratuits après connexion, puis débloquez l’accès complet pour 6,93 $ (au lieu de 9,90 $) — ou 13,93 $ en mode POUR RH.',
+  body:'Commencez avec 10 posts pertinents gratuits après connexion, puis débloquez l’accès complet pour 6,93 $ (au lieu de 9,90 $) — ou 13,93 $ en mode POUR RH.',
   codeLabel:'Code promo',
   copyLabel:'Copier le code',
   copiedLabel:'Copié !',
@@ -67,7 +67,7 @@ export const seoPromoCopy:Record<SiteLocale,SeoPromoCopy>={
  'pt-br':{
   badge:'Oferta de primeira compra · -30%',
   heading:'Ganhe 30% OFF no seu primeiro Passe Semanal Offlist',
-  body:'Comece com 20 posts compatíveis grátis após login e desbloqueie a busca completa por US$ 6,93 (em vez de US$ 9,90) — ou US$ 13,93 no modo PARA RH.',
+  body:'Comece com 10 posts compatíveis grátis após login e desbloqueie a busca completa por US$ 6,93 (em vez de US$ 9,90) — ou US$ 13,93 no modo PARA RH.',
   codeLabel:'Cupom',
   copyLabel:'Copiar cupom',
   copiedLabel:'Copiado!',

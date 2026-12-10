@@ -121,7 +121,7 @@ export function createGateway({database,origin='https://offlist.work',upstream='
    if(url.pathname.startsWith('/auth'))return reply(404,{error:'Not found.'});
    if(url.pathname==='/signin-with-chatgpt')return redirect('/auth?return_to='+encodeURIComponent(safeReturn(url.searchParams.get('return_to'))));
    if(url.pathname==='/signout-with-chatgpt')return redirect('/auth');
-   if(url.pathname.startsWith('/api/')){
+   if(url.pathname.startsWith('/api/')&&url.pathname!=='/api/support'){
     if(!user&&(req.method!=='GET'||url.search))return reply(401,{error:'Sign in to your Offlist account to continue.',signInUrl:'/auth?return_to='+encodeURIComponent(safeReturn(req.headers.referer))});
     if(user&&limited('api:'+user.id,180,60000))return reply(429,{error:'Please wait a minute before retrying.'});
    }

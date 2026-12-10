@@ -25,6 +25,7 @@ export async function POST(request:Request){
    const searchId=typeof b.searchId==='string'?b.searchId.trim().slice(0,100):'';
    const requestedPromo=validPromoCode(b.promo);
    const appliedPromo=requestedPromo&&!(await store.hasPaidHistory(user.userId))?requestedPromo:'';
+   if(appliedPromo)await store.clearPendingPromo(user.userId,[PROMO_ORDER_SOURCE,PROMO_50_ORDER_SOURCE]);
    const passId=crypto.randomUUID();
    const order=await createPassCheckout(passId,user.userId,'week',role,siteOrigin,locale,searchId||undefined,mode,appliedPromo||undefined);
    const orderSource=appliedPromo===PROMO_50_CODE?PROMO_50_ORDER_SOURCE:appliedPromo===SEO_PROMO_CODE?PROMO_ORDER_SOURCE:'paypal_order';
@@ -38,6 +39,7 @@ export async function POST(request:Request){
    let order=await paypalRequest('/'+encodeURIComponent(grant.reference_id));
    if(order.status==='APPROVED'){try{order=await capturePaypalOrder(grant.reference_id);}catch{order=await paypalRequest('/'+encodeURIComponent(grant.reference_id));}}
    const promoForGrant=grant.source===PROMO_50_ORDER_SOURCE?PROMO_50_CODE:grant.source===PROMO_ORDER_SOURCE?SEO_PROMO_CODE:undefined;
+   if(promoForGrant&&await store.hasPaidHistory(user.userId))return json({active:false,error:'Promo code applies to first purchase only.'},409);
    if(!passOrderMatches(order,passId,user.userId,grant.plan,isSearchMode(grant.mode)?grant.mode:'jobs',promoForGrant))return json({active:false});
    const now=Date.now();await store.activate(passId,now,now+durationMs(grant.plan));
    const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';

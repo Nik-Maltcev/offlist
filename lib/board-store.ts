@@ -51,6 +51,6 @@ export class BoardStore{
   const rows=(await this.db.prepare('SELECT id,name,filters_json,created_at FROM board_views WHERE user_id=? AND mode=? ORDER BY created_at DESC LIMIT 30').bind(userId,mode).all<{id:string;name:string;filters_json:string;created_at:number}>()).results;
   return rows.map(r=>({id:r.id,name:r.name,filters:JSON.parse(r.filters_json) as BoardFilters,createdAt:r.created_at}));
  }
- async saveView(userId:string,id:string,name:string,filters:BoardFilters,mode:SearchMode){await this.db.prepare('INSERT INTO board_views(id,user_id,name,filters_json,mode,created_at) VALUES(?,?,?,?,?,?)').bind(userId,id,name,JSON.stringify(filters),mode,Date.now()).run();}
+ async saveView(userId:string,id:string,name:string,filters:BoardFilters,mode:SearchMode){await this.db.prepare('INSERT INTO board_views(id,user_id,name,filters_json,mode,created_at) VALUES(?,?,?,?,?,?)').bind(id,userId,name,JSON.stringify(filters),mode,Date.now()).run();}
  async deleteView(userId:string,id:string){await this.db.prepare('DELETE FROM board_views WHERE id=? AND user_id=?').bind(id,userId).run();}
 }

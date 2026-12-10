@@ -23,6 +23,13 @@ test('unicode and embedded separators survive a round trip',()=>{
  assert.ok(csv.includes('"София"'));
  assert.ok(csv.includes('"написал в личку, жду ответ; ""ок"""'));
 });
+test('formula-like cells are neutralized against spreadsheet formula injection',()=>{
+ assert.equal(csvCell('=HYPERLINK("http://evil")'),'"\'=HYPERLINK(""http://evil"")"');
+ assert.equal(csvCell('+cmd|a'),'"\'+cmd|a"');
+ assert.equal(csvCell('-1+1'),'"\'-1+1"');
+ assert.equal(csvCell('@SUM(A1:A2)'),'"\'@SUM(A1:A2)"');
+ assert.equal(csvCell('normal text'),'"normal text"');
+});
 test('board export headers localize for every public locale',()=>{
  const keys=['Автор','Роль','Источник','Статус','Заметка','Приоритет','Ссылка','Дата'];
  const expected={'en-ca':['Author','Role','Source','Status','Note','Priority','Link','Date'],de:['Autor','Rolle','Quelle','Status','Notiz','Priorität','Link','Datum'],fr:['Auteur','Rôle','Source','Statut','Note','Priorité','Lien','Date'],'pt-br':['Autor','Cargo','Fonte','Status','Nota','Prioridade','Link','Data']};

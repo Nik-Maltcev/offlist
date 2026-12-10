@@ -3,6 +3,8 @@ import {siteOrigin} from '../../../lib/locales';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const ipHits=new Map<string,number[]>();
+let dailyHits:number[]=[];
+const SUPPORT_DAILY_LIMIT=40;
 
 function esc(v:string){
  return v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -10,10 +12,20 @@ function esc(v:string){
 
 function allowIp(ip:string,now=Date.now()):boolean{
  if(!ip)return true;
+ if(ipHits.size>1000){
+  for(const [k,v] of ipHits){const f=v.filter(t=>now-t<15*60000);if(f.length)ipHits.set(k,f);else ipHits.delete(k);}
+ }
  const recent=(ipHits.get(ip)||[]).filter(t=>now-t<15*60000);
  if(recent.length>=5)return false;
  recent.push(now);
  ipHits.set(ip,recent);
+ return true;
+}
+
+function allowGlobalBudget(now=Date.now()):boolean{
+ dailyHits=dailyHits.filter(t=>now-t<86400000);
+ if(dailyHits.length>=SUPPORT_DAILY_LIMIT)return false;
+ dailyHits.push(now);
  return true;
 }
 
@@ -34,6 +46,9 @@ export async function POST(request:Request){
   const raw=await request.text();
   if(raw.length>4096)return json({error:'Message too long.'},400);
   const b=JSON.parse(raw||'{}');
+  if(typeof b.website==='string'&&b.website.trim().length>0){
+   return json({ok:true});
+  }
   const email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
   const message=typeof b.message==='string'?b.message.trim():'';
   const pageUrl=typeof b.pageUrl==='string'?b.pageUrl.trim().slice(0,300):'';
@@ -44,6 +59,9 @@ export async function POST(request:Request){
   }
   if(message.length<5||message.length>2000){
    return json({error:'Please write a short message (5–2000 characters).'},400);
+  }
+  if(!allowGlobalBudget()){
+   return json({error:'Support form is busy right now. Please email contact@offlist.work directly.'},429);
   }
 
   const html=`<div style="background:#eef1f5;padding:24px;font-family:Arial,Helvetica,sans-serif">

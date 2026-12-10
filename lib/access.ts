@@ -13,6 +13,7 @@ export class AccessStore{
  async active(userId:string,mode:SearchMode){return this.db.prepare("SELECT * FROM access_grants WHERE user_id=? AND status='active' AND expires_at>? AND (mode=? OR mode='') ORDER BY expires_at DESC LIMIT 1").bind(userId,Date.now(),mode).first<Grant>();}
  async latest(userId:string,mode:SearchMode){return this.db.prepare("SELECT * FROM access_grants WHERE user_id=? AND status!='pending' AND (mode=? OR mode='') ORDER BY created_at DESC LIMIT 1").bind(userId,mode).first<Grant>();}
  async hasPaidHistory(userId:string){const row=await this.db.prepare("SELECT id FROM access_grants WHERE user_id=? AND status!='pending' LIMIT 1").bind(userId).first<{id:string}>();return Boolean(row);}
+ async clearPendingPromo(userId:string,sources:string[]){if(!sources.length)return;await this.db.prepare("DELETE FROM access_grants WHERE user_id=? AND status='pending' AND source IN ("+sources.map(()=>'?').join(',')+')').bind(userId,...sources).run();}
  async pending(id:string,userId:string){return this.db.prepare('SELECT * FROM access_grants WHERE id=? AND user_id=?').bind(id,userId).first<Grant>();}
  async byReference(source:string,referenceId:string){return this.db.prepare('SELECT * FROM access_grants WHERE source=? AND reference_id=? LIMIT 1').bind(source,referenceId).first<Grant>();}
  async boardCount(userId:string,mode:SearchMode){const row=await this.db.prepare('SELECT COUNT(*) AS n FROM board_posts WHERE user_id=? AND mode=?').bind(userId,mode).first<{n:number}>();return row?.n??0;}

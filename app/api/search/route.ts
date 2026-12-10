@@ -17,6 +17,7 @@ export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const ready=()=>Boolean(process.env.APIFY_TOKEN);
 const finishing=new Map<string,Promise<void>>();
+const activeUserSearches=new Set<string>();
 const freeIpRuns=new Map<string,number[]>();
 const FREE_IP_DAILY_LIMIT=2;
 const freeLimitMessage:Record<Locale,string>={
@@ -36,17 +37,33 @@ const paidLimitMessage:Record<Locale,string>={
 function clientIp(request:Request):string{
  return (request.headers.get('x-forwarded-for')||request.headers.get('cf-connecting-ip')||'').split(',')[0].trim();
 }
+function pruneIpRuns(now:number){
+ if(freeIpRuns.size<=1000)return;
+ for(const [k,list] of freeIpRuns){
+  const recent=list.filter(ts=>now-ts<86400000);
+  if(recent.length)freeIpRuns.set(k,recent);else freeIpRuns.delete(k);
+ }
+}
 function checkFreeIpLimit(ip:string,now=Date.now()):boolean{
  if(!ip)return true;
  const recent=(freeIpRuns.get(ip)||[]).filter(ts=>now-ts<86400000);
- freeIpRuns.set(ip,recent);
+ if(recent.length)freeIpRuns.set(ip,recent);else freeIpRuns.delete(ip);
  return recent.length<FREE_IP_DAILY_LIMIT;
 }
-function recordFreeIpRun(ip:string,now=Date.now()){
- if(!ip)return;
+function recordFreeIpRun(ip:string,now=Date.now()):number{
+ if(!ip)return 0;
+ pruneIpRuns(now);
  const recent=(freeIpRuns.get(ip)||[]).filter(ts=>now-ts<86400000);
  recent.push(now);
  freeIpRuns.set(ip,recent);
+ return now;
+}
+function rollbackFreeIpRun(ip:string,stamp:number){
+ if(!ip||!stamp)return;
+ const list=freeIpRuns.get(ip);if(!list)return;
+ const idx=list.lastIndexOf(stamp);
+ if(idx>=0)list.splice(idx,1);
+ if(list.length)freeIpRuns.set(ip,list);else freeIpRuns.delete(ip);
 }
 async function view(search:StoredSearch,userId:string,cursor=0){
  const store=searchStore(),counts=await store.counts(search.id),paid=await store.paid(search.id,userId),quota=await store.searchQuota(userId),plan=JSON.parse(search.plan_json),price=priceFor(JSON.parse(search.input_json).locale);
@@ -130,21 +147,26 @@ export async function POST(request:Request){
  const input:Filters&{language:string;locale:Locale}={role:b.role.trim(),aliases:b.aliases.trim(),days:b.days,language:b.language,locale:b.locale??'ru',mode:b.mode??'jobs',source:provider,location:typeof details.location==='string'?details.location.trim().slice(0,120):'',remote:details.remote===true,hrOnly:b.mode!=='hr'&&provider==='linkedin'&&details.hrOnly===true,hiringOnly:details.hiringOnly===true};
  const fingerprint=JSON.stringify(input),store=searchStore();
  const old=await store.reusable(fingerprint,user.userId);if(old)return json(await view(old,user.userId));
- const quota=await store.searchQuota(user.userId);
- const hasPass=quota.paid;
+ if(activeUserSearches.has(user.userId)){
+  return json({error:'A search is already starting. Please wait a few seconds.'},429);
+ }
+ activeUserSearches.add(user.userId);
+ let id='',ipStamp=0;
  const ip=clientIp(request);
- if(quota.remaining<=0){
-  const msg=hasPass?(paidLimitMessage[input.locale]??paidLimitMessage['en-ca']):(freeLimitMessage[input.locale]??freeLimitMessage['en-ca']);
-  return json({error:msg,limitReached:true,quota},402);
- }
- if(!hasPass&&!checkFreeIpLimit(ip)){
-  return json({error:freeLimitMessage[input.locale]??freeLimitMessage['en-ca'],limitReached:true,quota},402);
- }
- const id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
  try{
+  const quota=await store.searchQuota(user.userId);
+  const hasPass=quota.paid;
+  if(quota.remaining<=0){
+   const msg=hasPass?(paidLimitMessage[input.locale]??paidLimitMessage['en-ca']):(freeLimitMessage[input.locale]??freeLimitMessage['en-ca']);
+   return json({error:msg,limitReached:true,quota},402);
+  }
+  if(!hasPass&&!checkFreeIpLimit(ip)){
+   return json({error:freeLimitMessage[input.locale]??freeLimitMessage['en-ca'],limitReached:true,quota},402);
+  }
+  if(!hasPass)ipStamp=recordFreeIpRun(ip);
+  id=crypto.randomUUID();await store.create(id,user.userId,fingerprint,input,input.role);
   const plan=await rolePlan(input.role,process.env.DEEPSEEK_API_KEY,input.language,input.mode);
   if(provider==='reddit'){
-   if(!hasPass)recordFreeIpRun(ip);
    const queries=redditQueries(input,plan.aliases),job:SearchJob={searchId:id,runId:'reddit',source:'reddit',reddit:{queryIndex:0},queries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
    await store.plan(id,{queries,aliases:plan.aliases,planSource:plan.source,source:provider},await signJob(job,process.env.REDDIT_CLIENT_SECRET!));
    return json(await view((await store.get(id,user.userId))!,user.userId));
@@ -152,9 +174,15 @@ export async function POST(request:Request){
   const actor=provider==='threads'?threadsInput(input,plan.aliases):actorInput(input,plan.aliases,hasPass?undefined:{maxPosts:FREE_APIFY_MAX_POSTS,maxQueries:FREE_APIFY_MAX_QUERIES});
   const actorId=provider==='threads'?THREADS_ACTOR_ID:ACTOR_ID;
   const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+actorId+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
-  if(!hasPass)recordFreeIpRun(ip);
   const job:SearchJob={searchId:id,source:provider,runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:[plan.warning,provider==='threads'?threadsCoverageWarning:''].filter(Boolean).join(' ')||undefined,planUsage:plan.usage};
   await store.plan(id,{queries:actor.searchQueries,aliases:plan.aliases,planSource:plan.source},await signJob(job,process.env.APIFY_TOKEN!));
   return json(await view((await store.get(id,user.userId))!,user.userId));
- }catch(e){const message=e instanceof Error?e.message:'Не удалось начать поиск.';await store.fail(id,message);return json({error:message},502);}
+ }catch(e){
+  if(ipStamp)rollbackFreeIpRun(ip,ipStamp);
+  const message=e instanceof Error?e.message:'Не удалось начать поиск.';
+  if(id)await store.fail(id,message);
+  return json({error:message},502);
+ }finally{
+  activeUserSearches.delete(user.userId);
+ }
 }

@@ -78,6 +78,7 @@ export function SupportWidget({locale}:{locale:SiteLocale}){
  const [open,setOpen]=useState(false);
  const [email,setEmail]=useState('');
  const [message,setMessage]=useState('');
+ const [website,setWebsite]=useState('');
  const [busy,setBusy]=useState(false);
  const [sent,setSent]=useState(false);
  const [err,setErr]=useState('');
@@ -90,7 +91,7 @@ export function SupportWidget({locale}:{locale:SiteLocale}){
    const res=await fetch('/api/support',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({email,message,locale,pageUrl:typeof window!=='undefined'?window.location.href:''}),
+    body:JSON.stringify({email,message,website,locale,pageUrl:typeof window!=='undefined'?window.location.href:''}),
    });
    const data=await res.json() as {ok?:boolean;error?:string};
    if(!res.ok)throw new Error(data.error||'Could not send message.');
@@ -118,6 +119,7 @@ export function SupportWidget({locale}:{locale:SiteLocale}){
     <strong>{c.doneTitle}</strong>
     <p>{c.doneBody}</p>
    </div>:<form className="support-form" onSubmit={e=>void onSubmit(e)}>
+    <input type="text" name="website" value={website} onChange={e=>setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px',width:1,height:1,opacity:0,pointerEvents:'none'}}/>
     <label>
      <span>{c.emailLabel}</span>
      <input type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/>

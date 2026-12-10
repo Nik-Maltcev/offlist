@@ -1,4 +1,6 @@
+import {env} from 'cloudflare:workers';
 import {mergeWarnings} from '../../../lib/warnings';
+import {ReferralStore} from '../../../lib/referrals';
 import {THREADS_ACTOR_ID,threadsInput,normalizeThreads,threadsCoverageWarning,incompleteThreadsCoverage} from '../../../lib/threads';
 import {getChatGPTUser} from '../../chatgpt-auth';
 import {normalize,type Filters} from '../../../lib/posts';
@@ -169,6 +171,7 @@ export async function POST(request:Request){
   if(provider==='reddit'){
    const queries=redditQueries(input,plan.aliases),job:SearchJob={searchId:id,runId:'reddit',source:'reddit',reddit:{queryIndex:0},queries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:plan.warning,planUsage:plan.usage};
    await store.plan(id,{queries,aliases:plan.aliases,planSource:plan.source,source:provider},await signJob(job,process.env.REDDIT_CLIENT_SECRET!));
+   if(env.DB){try{await new ReferralStore(env.DB).onFirstSearch(user.userId,ip);}catch{}}
    return json(await view((await store.get(id,user.userId))!,user.userId));
   }
   const actor=provider==='threads'?threadsInput(input,plan.aliases):actorInput(input,plan.aliases,hasPass?undefined:{maxPosts:FREE_APIFY_MAX_POSTS,maxQueries:FREE_APIFY_MAX_QUERIES});
@@ -176,6 +179,7 @@ export async function POST(request:Request){
   const run=(await apifyFetch<{data:ApifyRun}>('/acts/'+actorId+'/runs?timeout=900&waitForFinish=1&restartOnError=false',process.env.APIFY_TOKEN!,{method:'POST',body:JSON.stringify(actor)})).data;
   const job:SearchJob={searchId:id,source:provider,runId:run.id,queries:actor.searchQueries,key:fingerprint,userId:user.userId,expires:Date.now()+3600000,role:input.role,aliases:plan.aliases,planSource:plan.source,warning:[plan.warning,provider==='threads'?threadsCoverageWarning:''].filter(Boolean).join(' ')||undefined,planUsage:plan.usage};
   await store.plan(id,{queries:actor.searchQueries,aliases:plan.aliases,planSource:plan.source},await signJob(job,process.env.APIFY_TOKEN!));
+  if(env.DB){try{await new ReferralStore(env.DB).onFirstSearch(user.userId,ip);}catch{}}
   return json(await view((await store.get(id,user.userId))!,user.userId));
  }catch(e){
   if(ipStamp)rollbackFreeIpRun(ip,ipStamp);

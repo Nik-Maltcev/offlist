@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {getChatGPTUser} from '../../../chatgpt-auth';
 import {accessStore} from '../../../../db/access';
 import {DigestStore} from '../../../../lib/digest';
+import {ReferralStore} from '../../../../lib/referrals';
 import {billingEnabled,monthlyPlanId,createSubscriptionCheckout,getSubscription,cancelSubscription,subscriptionEndsAt} from '../../../../lib/paywall';
 import {isSearchMode} from '../../../../lib/freelance';
 import {isSiteLocale,siteOrigin} from '../../../../lib/locales';
@@ -48,6 +49,7 @@ export async function POST(request:Request){
    if(sub?.status!=='ACTIVE')return json({active:false,status:sub?.status??'UNKNOWN'});
    const now=Date.now(),expiresAt=subscriptionEndsAt(sub,now);
    await store.activate(grantId,now,expiresAt);
+   if(env.DB){try{await new ReferralStore(env.DB).onFriendPaid(user.userId);}catch{}}
    const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';
    let roles:string[]=[];try{roles=JSON.parse(grant.role_scope||'[]');}catch{}
    void notifyAdminPayment({email:user.email,plan:'month',mode:grantMode,amountUsd:plansFor(grantMode).month.label,roles,referenceId:grant.reference_id});

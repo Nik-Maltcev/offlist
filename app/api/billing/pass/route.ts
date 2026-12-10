@@ -1,5 +1,7 @@
+import {env} from 'cloudflare:workers';
 import {getChatGPTUser} from '../../../chatgpt-auth';
 import {accessStore} from '../../../../db/access';
+import {ReferralStore} from '../../../../lib/referrals';
 import {billingEnabled,createPassCheckout,passOrderMatches,paypalRequest,capturePaypalOrder} from '../../../../lib/paywall';
 import {isSearchMode} from '../../../../lib/freelance';
 import {durationMs,plansFor} from '../../../../lib/plans';
@@ -42,6 +44,7 @@ export async function POST(request:Request){
    if(promoForGrant&&await store.hasPaidHistory(user.userId))return json({active:false,error:'Promo code applies to first purchase only.'},409);
    if(!passOrderMatches(order,passId,user.userId,grant.plan,isSearchMode(grant.mode)?grant.mode:'jobs',promoForGrant))return json({active:false});
    const now=Date.now();await store.activate(passId,now,now+durationMs(grant.plan));
+   if(env.DB){try{await new ReferralStore(env.DB).onFriendPaid(user.userId);}catch{}}
    const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';
    const paidCents=discountedCents(plansFor(grantMode).week.amountCents,promoForGrant);
    let roles:string[]=[];try{roles=JSON.parse(grant.role_scope||'[]');}catch{}

@@ -16,8 +16,8 @@ export class SearchStore{
  private async grantRoles(userId:string,mode:SearchMode){const g=(await this.activeGrants(userId)).find(x=>x.mode===mode||x.mode==='');return g?g.roles:[];}
  async get(id:string,userId:string){return this.db.prepare('SELECT * FROM searches WHERE id=? AND user_id=?').bind(id,userId).first<StoredSearch>();}
  async recent(userId:string){
-  const rows=(await this.db.prepare('SELECT id,role,created_at,status,COALESCE(json_extract(input_json,\'$.source\'),\'linkedin\') AS source,COALESCE(json_extract(input_json,\'$.mode\'),\'jobs\') AS mode,EXISTS(SELECT 1 FROM checkouts c WHERE c.search_id=searches.id AND c.user_id=searches.user_id AND c.status=\'paid\') AS paid FROM searches WHERE user_id=? ORDER BY created_at DESC LIMIT 30').bind(userId).all<{id:string;role:string;created_at:number;status:string;source:string;mode:string;paid:number}>()).results;
-  const grants=await this.activeGrants(userId);if(grants.length)for(const r of rows)if(!r.paid&&grants.some(g=>(g.mode===r.mode||g.mode==='')&&g.roles.includes(normRole(r.role))))r.paid=1;
+  const rows=(await this.db.prepare('SELECT id,role,created_at,status,COALESCE(json_extract(input_json,\'$.source\'),\'linkedin\') AS source,COALESCE(json_extract(input_json,\'$.mode\'),\'jobs\') AS mode,(EXISTS(SELECT 1 FROM checkouts c WHERE c.search_id=searches.id AND c.user_id=searches.user_id AND c.status=\'paid\') OR EXISTS(SELECT 1 FROM referral_unlocks ru WHERE ru.search_id=searches.id AND ru.user_id=searches.user_id)) AS paid FROM searches WHERE user_id=? ORDER BY created_at DESC LIMIT 30').bind(userId).all<{id:string;role:string;created_at:number;status:string;source:string;mode:string;paid:number}>()).results;
+  const grants=await this.activeGrants(userId);if(grants.length)for(const r of rows)if(!r.paid&&grants.some(g=>(g.mode===r.mode||g.mode==='')&&(g.roles.includes('*')||g.roles.includes(normRole(r.role)))))r.paid=1;
   return rows;
  }
  async unseen(id:string,posts:Post[]){
@@ -50,9 +50,11 @@ export class SearchStore{
  }
  async paid(id:string,userId:string){
   if(await this.db.prepare("SELECT session_id FROM checkouts WHERE search_id=? AND user_id=? AND status='paid' LIMIT 1").bind(id,userId).first())return true;
+  if(await this.db.prepare('SELECT search_id FROM referral_unlocks WHERE search_id=? AND user_id=? LIMIT 1').bind(id,userId).first())return true;
   const search=await this.get(id,userId);if(!search)return false;
   const mode=(JSON.parse(search.input_json).mode??'jobs') as SearchMode;
-  return (await this.grantRoles(userId,mode)).includes(normRole(search.role));
+  const roles=await this.grantRoles(userId,mode);
+  return roles.includes('*')||roles.includes(normRole(search.role));
  }
  async contactPost(id:string,userId:string,postId:string){
   const search=await this.get(id,userId);if(!search||search.status!=='complete')return null;

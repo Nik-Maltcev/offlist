@@ -2,7 +2,7 @@ import {priceFor} from './pricing.ts';
 import {planForMode,plansFor,PLANS,type PaidPlan} from './plans.ts';
 import {boardSegment,type SearchMode} from './freelance.ts';
 import type {Locale} from './locales.ts';
-import {discountedCents,isSeoPromoCode,SEO_PROMO_CODE} from './promo.ts';
+import {discountedCents,promoDiscountPct,validPromoCode} from './promo.ts';
 export const FREE_POSTS=10;
 export function paypalEnabled(){return !!process.env.PAYPAL_CLIENT_ID&&!!process.env.PAYPAL_CLIENT_SECRET&&process.env.PAYPAL_PAYMENTS_ENABLED==='true';}
 export function billingEnabled(){return paypalEnabled();}
@@ -46,10 +46,11 @@ export function passOrderMatches(order:any,passId:string,userId:string,plan:Paid
 export async function createPassCheckout(passId:string,userId:string,plan:PaidPlan,role:string,origin:string,locale:Locale,searchId?:string,mode:SearchMode='jobs',promoCode?:string){
  const base=new URL(origin);if(base.protocol!=='https:'&&base.hostname!=='localhost'&&base.hostname!=='127.0.0.1')throw new Error('Некорректный адрес возврата.');
  const p=plansFor(mode)[plan];if(!p)throw new Error('Неизвестный тариф.');
- const applyPromo=plan==='week'&&isSeoPromoCode(promoCode);
- const amountCents=applyPromo?discountedCents(p.amountCents,promoCode):p.amountCents;
+ const validPromo=plan==='week'?validPromoCode(promoCode):'';
+ const pct=promoDiscountPct(validPromo);
+ const amountCents=validPromo?discountedCents(p.amountCents,validPromo):p.amountCents;
  const path='/'+locale+boardSegment(mode),q='?pass='+encodeURIComponent(passId)+(searchId?'&search='+encodeURIComponent(searchId.slice(0,100)):'');
- const desc=('Offlist '+(plan==='week'?'Week Pass':'Monthly')+(applyPromo?' ('+SEO_PROMO_CODE+' -30%)':'')+' — '+role).slice(0,127);
+ const desc=('Offlist '+(plan==='week'?'Week Pass':'Monthly')+(validPromo?` (${validPromo} -${pct}%)`:'')+' — '+role).slice(0,127);
  const order=await paypalRequest('',{method:'POST',body:JSON.stringify({intent:'CAPTURE',
   purchase_units:[{reference_id:passId,custom_id:userId,description:desc,amount:{currency_code:p.currency.toUpperCase(),value:(amountCents/100).toFixed(2)}}],
   application_context:{brand_name:'Offlist',user_action:'PAY_NOW',shipping_preference:'NO_SHIPPING',

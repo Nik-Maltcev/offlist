@@ -19,7 +19,7 @@ export async function notifyAdminPayment(input:PaymentAlertInput):Promise<boolea
  if(!to||!key||!from)return false;
 
  const planLabel=input.plan==='month'?'Monthly Subscription':'Week Pass';
- const promoTag=input.promoCode?` · ${input.promoCode} (-30%)`:'';
+ const promoTag=input.promoCode?` · ${input.promoCode} (-${input.promoCode==='OFFLIST50'?50:30}%)`:'';
  const subject=`💰 Новая оплата Offlist: ${input.amountUsd} (${planLabel}${promoTag})`;
  const rolesText=input.roles.length?input.roles.join(', '):'—';
  const html=`<div style="background:#eef1f5;padding:24px;font-family:Arial,Helvetica,sans-serif">

@@ -2,13 +2,13 @@
 import {useState} from 'react';
 import {Check,Tag,X} from 'lucide-react';
 import type {Locale} from '../lib/locales';
-import {isSeoPromoCode,SEO_PROMO_CODE,SEO_PROMO_DISCOUNT_PCT} from '../lib/promo';
+import {promoDiscountPct,validPromoCode} from '../lib/promo';
 import {trackEvent} from '../lib/analytics';
 
 type Copy={
  placeholder:string;
  apply:string;
- applied:string;
+ applied:(code:string,pct:number)=>string;
  remove:string;
  invalid:string;
 };
@@ -17,35 +17,35 @@ const copyByLocale:Record<Locale,Copy>={
  'en-ca':{
   placeholder:'Promo code',
   apply:'Apply',
-  applied:`${SEO_PROMO_CODE} (-${SEO_PROMO_DISCOUNT_PCT}% on first Week Pass)`,
+  applied:(code,pct)=>`${code} (-${pct}% on first 3-search pack)`,
   remove:'Remove promo code',
   invalid:'Code not recognized. Check spelling and try again.',
  },
  de:{
   placeholder:'Rabattcode',
   apply:'Anwenden',
-  applied:`${SEO_PROMO_CODE} (-${SEO_PROMO_DISCOUNT_PCT} % auf den ersten Wochenpass)`,
+  applied:(code,pct)=>`${code} (-${pct} % auf das erste 3-Suchen-Paket)`,
   remove:'Rabattcode entfernen',
   invalid:'Code nicht erkannt. Bitte Schreibweise prüfen.',
  },
  fr:{
   placeholder:'Code promo',
   apply:'Appliquer',
-  applied:`${SEO_PROMO_CODE} (-${SEO_PROMO_DISCOUNT_PCT} % sur le 1er Pass Semaine)`,
+  applied:(code,pct)=>`${code} (-${pct} % sur le 1er pack 3 recherches)`,
   remove:'Retirer le code promo',
   invalid:'Code non reconnu. Vérifiez l’orthographe.',
  },
  'pt-br':{
   placeholder:'Cupom de desconto',
   apply:'Aplicar',
-  applied:`${SEO_PROMO_CODE} (-${SEO_PROMO_DISCOUNT_PCT}% no 1º Passe Semanal)`,
+  applied:(code,pct)=>`${code} (-${pct}% no 1º pacote de 3 buscas)`,
   remove:'Remover cupom',
   invalid:'Cupom não reconhecido. Confira o código e tente novamente.',
  },
  ru:{
   placeholder:'Промокод',
   apply:'Применить',
-  applied:`${SEO_PROMO_CODE} (−${SEO_PROMO_DISCOUNT_PCT}% на первый недельный пропуск)`,
+  applied:(code,pct)=>`${code} (−${pct}% на первый пакет 3 поиска)`,
   remove:'Убрать промокод',
   invalid:'Промокод не найден. Проверьте написание.',
  },
@@ -57,9 +57,10 @@ export function PromoCodeInput({locale,promoCode,onApply,onClear}:{locale:Locale
  const [err,setErr]=useState('');
 
  function submit(){
-  if(isSeoPromoCode(draft)){
-   onApply(SEO_PROMO_CODE);
-   trackEvent('promo_apply',{code:SEO_PROMO_CODE,locale});
+  const valid=validPromoCode(draft);
+  if(valid){
+   onApply(valid);
+   trackEvent('promo_apply',{code:valid,locale});
    setDraft('');
    setErr('');
   }else{
@@ -68,8 +69,9 @@ export function PromoCodeInput({locale,promoCode,onApply,onClear}:{locale:Locale
  }
 
  if(promoCode){
+  const pct=promoDiscountPct(promoCode)||30;
   return <div className="promo-applied" role="status">
-   <span><Check size={14}/><b>{c.applied}</b></span>
+   <span><Check size={14}/><b>{c.applied(promoCode,pct)}</b></span>
    <button type="button" className="promo-clear" aria-label={c.remove} onClick={()=>{onClear();setErr('');}}><X size={14}/></button>
   </div>;
  }

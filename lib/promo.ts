@@ -3,19 +3,37 @@ import type {SearchMode} from './freelance.ts';
 
 export const SEO_PROMO_CODE='OFFLIST30';
 export const SEO_PROMO_DISCOUNT_PCT=30;
+export const PROMO_50_CODE='OFFLIST50';
+export const PROMO_50_DISCOUNT_PCT=50;
 export const PROMO_ORDER_SOURCE='paypal_order_promo30';
+export const PROMO_50_ORDER_SOURCE='paypal_order_promo50';
 
 export function normalizePromoCode(value:unknown):string{
  return typeof value==='string'?value.trim().toUpperCase():'';
 }
 
+export function promoDiscountPct(value:unknown):number{
+ const norm=normalizePromoCode(value);
+ if(norm===PROMO_50_CODE)return PROMO_50_DISCOUNT_PCT;
+ if(norm===SEO_PROMO_CODE)return SEO_PROMO_DISCOUNT_PCT;
+ return 0;
+}
+
+export function validPromoCode(value:unknown):string{
+ const norm=normalizePromoCode(value);
+ if(norm===PROMO_50_CODE)return PROMO_50_CODE;
+ if(norm===SEO_PROMO_CODE)return SEO_PROMO_CODE;
+ return '';
+}
+
 export function isSeoPromoCode(value:unknown):boolean{
- return normalizePromoCode(value)===SEO_PROMO_CODE;
+ return promoDiscountPct(value)>0;
 }
 
 export function discountedCents(amountCents:number,promoCode?:string):number{
- if(!isSeoPromoCode(promoCode))return amountCents;
- return Math.round(amountCents*(100-SEO_PROMO_DISCOUNT_PCT)/100);
+ const pct=promoDiscountPct(promoCode);
+ if(!pct)return amountCents;
+ return Math.round(amountCents*(100-pct)/100);
 }
 
 export function formatUsd(cents:number):string{

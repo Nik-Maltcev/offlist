@@ -4,7 +4,7 @@ import {billingEnabled,createPassCheckout,passOrderMatches,paypalRequest,capture
 import {isSearchMode} from '../../../../lib/freelance';
 import {durationMs,plansFor} from '../../../../lib/plans';
 import {isSiteLocale,siteOrigin} from '../../../../lib/locales';
-import {discountedCents,formatUsd,isSeoPromoCode,PROMO_ORDER_SOURCE,SEO_PROMO_CODE} from '../../../../lib/promo';
+import {discountedCents,formatUsd,PROMO_50_CODE,PROMO_50_ORDER_SOURCE,PROMO_ORDER_SOURCE,SEO_PROMO_CODE,validPromoCode} from '../../../../lib/promo';
 import {notifyAdminPayment} from '../../../../lib/admin-notify';
 export const dynamic='force-dynamic';
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -23,12 +23,13 @@ export async function POST(request:Request){
    const mode=isSearchMode(b.mode)?b.mode:'jobs';
    const locale=isSiteLocale(b.locale)?b.locale:'en-ca';
    const searchId=typeof b.searchId==='string'?b.searchId.trim().slice(0,100):'';
-   const wantsPromo=isSeoPromoCode(b.promo);
-   const applyPromo=wantsPromo&&!(await store.hasPaidHistory(user.userId));
+   const requestedPromo=validPromoCode(b.promo);
+   const appliedPromo=requestedPromo&&!(await store.hasPaidHistory(user.userId))?requestedPromo:'';
    const passId=crypto.randomUUID();
-   const order=await createPassCheckout(passId,user.userId,'week',role,siteOrigin,locale,searchId||undefined,mode,applyPromo?SEO_PROMO_CODE:undefined);
-   await store.createPending({id:passId,userId:user.userId,plan:'week',mode,roleScope:[role],source:applyPromo?PROMO_ORDER_SOURCE:'paypal_order',referenceId:order.id});
-   return json({url:order.url,passId,promoApplied:applyPromo});
+   const order=await createPassCheckout(passId,user.userId,'week',role,siteOrigin,locale,searchId||undefined,mode,appliedPromo||undefined);
+   const orderSource=appliedPromo===PROMO_50_CODE?PROMO_50_ORDER_SOURCE:appliedPromo===SEO_PROMO_CODE?PROMO_ORDER_SOURCE:'paypal_order';
+   await store.createPending({id:passId,userId:user.userId,plan:'week',mode,roleScope:[role],source:orderSource,referenceId:order.id});
+   return json({url:order.url,passId,promoApplied:Boolean(appliedPromo)});
   }
   if(action==='confirm'){
    const passId=typeof b.passId==='string'?b.passId.slice(0,100):'';if(!passId)return json({error:'Некорректный запрос.'},400);
@@ -36,7 +37,7 @@ export async function POST(request:Request){
    if(grant.status==='active'&&grant.expires_at>Date.now())return json({active:true,plan:grant.plan,expiresAt:grant.expires_at});
    let order=await paypalRequest('/'+encodeURIComponent(grant.reference_id));
    if(order.status==='APPROVED'){try{order=await capturePaypalOrder(grant.reference_id);}catch{order=await paypalRequest('/'+encodeURIComponent(grant.reference_id));}}
-   const promoForGrant=grant.source===PROMO_ORDER_SOURCE?SEO_PROMO_CODE:undefined;
+   const promoForGrant=grant.source===PROMO_50_ORDER_SOURCE?PROMO_50_CODE:grant.source===PROMO_ORDER_SOURCE?SEO_PROMO_CODE:undefined;
    if(!passOrderMatches(order,passId,user.userId,grant.plan,isSearchMode(grant.mode)?grant.mode:'jobs',promoForGrant))return json({active:false});
    const now=Date.now();await store.activate(passId,now,now+durationMs(grant.plan));
    const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';

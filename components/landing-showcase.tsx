@@ -33,7 +33,7 @@ export function LandingShowcase({locale,mode,onRunDemo,onSelectMode,onSelectPlan
       <h2>{forHr?t('Примеры постов кандидатов в ленте'):freelance?t('Примеры проектных задач в постах'):t('Как выглядят сигналы найма до публикации вакансии')}</h2>
       <p>{forHr?t('Живые посты специалистов, открытых к работе и проектам в LinkedIn и Threads.'):t('Живые посты руководителей, основателей и рекрутеров в LinkedIn, Reddit и Threads.')}</p>
      </div>
-     {!forHr&&<button type="button" className="secondary" disabled={busy} onClick={onRunDemo}>{t('Открыть интерактивное демо')}<ArrowRight size={14}/></button>}
+     <button type="button" className="secondary" disabled={busy} onClick={onRunDemo}>{t('Открыть интерактивное демо')}<ArrowRight size={14}/></button>
     </div>
     <div className="posts landing-sample-list">
      {samples.map((p,idx)=>{

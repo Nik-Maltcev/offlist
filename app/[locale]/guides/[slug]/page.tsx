@@ -6,6 +6,7 @@ import {LanguageSwitch} from '../../../../components/language-switch';
 import {AccountMenu} from '../../../../components/account-menu';
 import {SeoPromoBanner} from '../../../../components/seo-promo-banner';
 import {CopyableQueryGrid,OutreachTemplateBox} from '../../../../components/guide-copy-widgets';
+import {GuideSimulator} from '../../../../components/guide-simulator';
 import {isSiteLocale,localeInfo,siteOrigin} from '../../../../lib/locales';
 import {cityGuidesForRole,guideAlternatesForEntry,guideBySlug,guideLocalePaths,guidePath,guideSlug,guidesUiCopy,otherModeGuidesFor,relatedBlogArticlesFor,relatedGuidesFor} from '../../../../lib/guides';
 
@@ -178,6 +179,8 @@ export default async function GuideDetailPage({params}:Props){
        {entry.aliases.map(alias=><span key={alias}>{alias}</span>)}
       </div>
      </section>}
+
+     <GuideSimulator locale={locale} mode={entry.mode} roleTitle={entry.roleTitle} skill={entry.role.skills[0]??entry.roleTitle} deliverable={entry.role.deliverables[0]??entry.roleTitle} city={entry.city?.name} ctaHref={entry.ctaHref}/>
 
      <section id="queries" className="guide-block">
       <h2>{ui.queriesHeading}</h2>

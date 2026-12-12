@@ -1,6 +1,7 @@
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser} from '../../../chatgpt-auth';
 import {accessStore} from '../../../../db/access';
+import {DigestStore} from '../../../../lib/digest';
 import {ReferralStore} from '../../../../lib/referrals';
 import {billingEnabled,createPassCheckout,passOrderMatches,paypalRequest,capturePaypalOrder} from '../../../../lib/paywall';
 import {isSearchMode} from '../../../../lib/freelance';
@@ -19,7 +20,8 @@ export async function POST(request:Request){
   const raw=await request.text();if(raw.length>2048)return json({error:'Слишком большой запрос.'},400);
   const b=JSON.parse(raw||'{}'),action=String(b.action??''),store=accessStore();
   if(action==='checkout'){
-   if(b.plan!=='week')return json({error:'Недоступный тариф.'},400);
+   if(b.plan!=='week'&&b.plan!=='month')return json({error:'Недоступный тариф.'},400);
+   const plan=b.plan as 'week'|'month';
    const role=typeof b.role==='string'?b.role.trim().slice(0,120):'';
    if(!role)return json({error:'Укажите роль для пропуска.'},400);
    const mode=isSearchMode(b.mode)?b.mode:'jobs';
@@ -29,9 +31,10 @@ export async function POST(request:Request){
    const appliedPromo=requestedPromo&&!(await store.hasPaidHistory(user.userId))?requestedPromo:'';
    if(appliedPromo)await store.clearPendingPromo(user.userId,[PROMO_ORDER_SOURCE,PROMO_50_ORDER_SOURCE]);
    const passId=crypto.randomUUID();
-   const order=await createPassCheckout(passId,user.userId,'week',role,siteOrigin,locale,searchId||undefined,mode,appliedPromo||undefined);
+   const order=await createPassCheckout(passId,user.userId,plan,role,siteOrigin,locale,searchId||undefined,mode,appliedPromo||undefined);
    const orderSource=appliedPromo===PROMO_50_CODE?PROMO_50_ORDER_SOURCE:appliedPromo===SEO_PROMO_CODE?PROMO_ORDER_SOURCE:'paypal_order';
-   await store.createPending({id:passId,userId:user.userId,plan:'week',mode,roleScope:[role],source:orderSource,referenceId:order.id});
+   await store.createPending({id:passId,userId:user.userId,plan,mode,roleScope:[role],source:orderSource,referenceId:order.id});
+   if(plan==='month'&&env.DB)await new DigestStore(env.DB).upsert(user.userId,user.email,locale);
    return json({url:order.url,passId,promoApplied:Boolean(appliedPromo)});
   }
   if(action==='confirm'){
@@ -46,9 +49,9 @@ export async function POST(request:Request){
    const now=Date.now();await store.activate(passId,now,now+durationMs(grant.plan));
    if(env.DB){try{await new ReferralStore(env.DB).onFriendPaid(user.userId);}catch{}}
    const grantMode=isSearchMode(grant.mode)?grant.mode:'jobs';
-   const paidCents=discountedCents(plansFor(grantMode).week.amountCents,promoForGrant);
+   const paidCents=discountedCents(plansFor(grantMode)[grant.plan].amountCents,promoForGrant);
    let roles:string[]=[];try{roles=JSON.parse(grant.role_scope||'[]');}catch{}
-   void notifyAdminPayment({email:user.email,plan:'week',mode:grantMode,amountUsd:formatUsd(paidCents),promoCode:promoForGrant,roles,referenceId:grant.reference_id});
+   void notifyAdminPayment({email:user.email,plan:grant.plan,mode:grantMode,amountUsd:formatUsd(paidCents),promoCode:promoForGrant,roles,referenceId:grant.reference_id});
    return json({active:true,plan:grant.plan,expiresAt:now+durationMs(grant.plan)});
   }
   return json({error:'Неизвестное действие.'},400);

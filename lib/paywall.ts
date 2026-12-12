@@ -38,7 +38,7 @@ export function paidOrderMatches(order:any,searchId:string,userId:string,locale?
 export async function capturePaypalOrder(orderId:string){return paypalRequest('/'+encodeURIComponent(orderId)+'/capture',{method:'POST'});}
 export function passOrderMatches(order:any,passId:string,userId:string,plan:PaidPlan,mode:SearchMode='jobs',promoCode?:string){
  const p=planForMode(plan,mode);if(!p)return false;
- const expectedCents=plan==='week'?discountedCents(p.amountCents,promoCode):p.amountCents;
+ const expectedCents=discountedCents(p.amountCents,promoCode);
  const unit=order?.purchase_units?.[0],capture=unit?.payments?.captures?.[0];
  return order?.status==='COMPLETED'&&capture?.status==='COMPLETED'&&unit?.reference_id===passId&&unit?.custom_id===userId&&
   capture?.amount?.currency_code===p.currency.toUpperCase()&&capture?.amount?.value===(expectedCents/100).toFixed(2);
@@ -46,7 +46,7 @@ export function passOrderMatches(order:any,passId:string,userId:string,plan:Paid
 export async function createPassCheckout(passId:string,userId:string,plan:PaidPlan,role:string,origin:string,locale:Locale,searchId?:string,mode:SearchMode='jobs',promoCode?:string){
  const base=new URL(origin);if(base.protocol!=='https:'&&base.hostname!=='localhost'&&base.hostname!=='127.0.0.1')throw new Error('Некорректный адрес возврата.');
  const p=plansFor(mode)[plan];if(!p)throw new Error('Неизвестный тариф.');
- const validPromo=plan==='week'?validPromoCode(promoCode):'';
+ const validPromo=validPromoCode(promoCode);
  const pct=promoDiscountPct(validPromo);
  const amountCents=validPromo?discountedCents(p.amountCents,validPromo):p.amountCents;
  const path='/'+locale+boardSegment(mode),q='?pass='+encodeURIComponent(passId)+(searchId?'&search='+encodeURIComponent(searchId.slice(0,100)):'');

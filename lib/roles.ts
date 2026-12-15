@@ -12,7 +12,7 @@ const families = [
  ['Data Analyst','аналитик данных','аналитик дата','data analytics specialist'],
  ['Data Scientist','дата сайентист','специалист по анализу данных'],
  ['Data Engineer','инженер данных','дата инженер'],
- ['ML Engineer','Machine Learning Engineer','инженер машинного обучения'],
+ ['ML Engineer','Machine Learning Engineer','AI Engineer','Artificial Intelligence Engineer','LLM Engineer','GenAI Engineer','Applied AI Engineer','инженер машинного обучения'],
  ['Frontend Developer','Front-end Developer','Frontend Engineer','фронтенд разработчик','frontend разработчик'],
  ['Backend Developer','Back-end Developer','Backend Engineer','бэкенд разработчик','backend разработчик'],
  ['Fullstack Developer','Full-stack Developer','Full Stack Engineer','фулстек разработчик'],

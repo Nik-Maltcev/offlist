@@ -5,14 +5,15 @@ import {deBlogArticles} from './blog-de.ts';
 import {frBlogArticles} from './blog-fr.ts';
 import {ptBlogArticles} from './blog-pt.ts';
 import {comparisonBlogArticles} from './blog-comparisons.ts';
+import {aioBlogArticles} from './blog-aio.ts';
 
 export type {BlogArticle,BlogExamplePost,BlogFaq,BlogSection,BlogTable,BlogTopicKey,BlogUiCopy} from './blog-types.ts';
 
 const articlesByLocale:Record<SiteLocale,BlogArticle[]>={
- 'en-ca':[...enBlogArticles,...comparisonBlogArticles['en-ca']],
- de:[...deBlogArticles,...comparisonBlogArticles.de],
- fr:[...frBlogArticles,...comparisonBlogArticles.fr],
- 'pt-br':[...ptBlogArticles,...comparisonBlogArticles['pt-br']],
+ 'en-ca':[...enBlogArticles,...comparisonBlogArticles['en-ca'],...aioBlogArticles['en-ca']],
+ de:[...deBlogArticles,...comparisonBlogArticles.de,...aioBlogArticles.de],
+ fr:[...frBlogArticles,...comparisonBlogArticles.fr,...aioBlogArticles.fr],
+ 'pt-br':[...ptBlogArticles,...comparisonBlogArticles['pt-br'],...aioBlogArticles['pt-br']],
 };
 
 export const blogUiCopy:Record<SiteLocale,BlogUiCopy>={

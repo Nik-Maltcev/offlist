@@ -13,6 +13,10 @@ const expectedTopics=[
  'offlist-vs-job-boards',
  'offlist-vs-freelance-marketplaces',
  'offlist-hr-vs-linkedin-recruiter',
+ 'best-hidden-job-market-tools-2026',
+ 'best-open-to-work-sourcing-tools-2026',
+ 'find-freelance-clients-reddit-linkedin-2026',
+ 'linkedin-boolean-search-hiring-posts-2026',
 ];
 
 test('every public locale has all expected blog topics with unique URL-safe slugs',()=>{

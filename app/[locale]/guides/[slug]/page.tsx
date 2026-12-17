@@ -175,8 +175,13 @@ export default async function GuideDetailPage({params}:Props){
       <h2>{ui.aliasesHeading}</h2>
       <p>{ui.aliasesSub}</p>
       <div className="guide-alias-list">
-       <span className="guide-alias-primary">{entry.roleTitle}</span>
-       {entry.aliases.map(alias=><span key={alias}>{alias}</span>)}
+       <a className="guide-alias-primary" href={entry.ctaHref}>{entry.roleTitle}</a>
+       {entry.aliases.map(alias=>{
+        const base='/'+locale+(entry.mode==='hr'?'/for-hr':entry.mode==='freelance'?'/freelance':'');
+        const q=new URLSearchParams({role:alias,promo:'OFFLIST30'});
+        if(entry.city)q.set('location',entry.city.name);
+        return <a key={alias} href={`${base}?${q.toString()}`}>{alias}</a>;
+       })}
       </div>
      </section>}
 

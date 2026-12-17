@@ -2425,3 +2425,19 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 .query-chip:hover{border-color:#1d4ed8;background:#eff6ff;color:#1d4ed8}
 .query-chip svg{flex:none}
 .query-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.guide-alias-list a{
+ display:inline-block;
+ padding:5px 10px;
+ border:1px solid #cbd5e1;
+ border-radius:2px;
+ background:#f8fafc;
+ color:#334155;
+ font-size:12.5px;
+ font-weight:500;
+ text-decoration:none;
+ transition:border-color .12s,background .12s,color .12s;
+}
+.guide-alias-list a:hover{border-color:#1d4ed8;background:#eff6ff;color:#1d4ed8}
+.guide-alias-list a.guide-alias-primary{background:#111315;border-color:#111315;color:#ffffff}
+.guide-alias-list a.guide-alias-primary:hover{background:#1d4ed8;border-color:#1d4ed8;color:#ffffff}

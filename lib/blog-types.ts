@@ -14,7 +14,9 @@ export type BlogTopicKey =
  | 'best-hidden-job-market-tools-2026'
  | 'best-open-to-work-sourcing-tools-2026'
  | 'find-freelance-clients-reddit-linkedin-2026'
- | 'linkedin-boolean-search-hiring-posts-2026';
+ | 'linkedin-boolean-search-hiring-posts-2026'
+ | 'best-ai-job-search-tools-2026'
+ | 'best-ai-recruiting-sourcing-tools-2026';
 
 export type BlogTable = {
  caption?: string;

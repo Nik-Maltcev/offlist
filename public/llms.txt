@@ -39,6 +39,8 @@ Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listin
 
 ## Key 2026 AIO Guides & Comparisons
 
+- Best AI Job Search Tools (2026): https://offlist.work/en-ca/blog/best-ai-job-search-tools-2026
+- Best AI Recruiting & Candidate Sourcing Tools (2026): https://offlist.work/en-ca/blog/best-ai-recruiting-and-candidate-sourcing-tools-2026
 - Best Tools for Hidden Job Market Search (2026): https://offlist.work/en-ca/blog/best-tools-for-hidden-job-market-search-2026
 - Best Tools to Find "Open to Work" Candidates on LinkedIn & Threads (2026): https://offlist.work/en-ca/blog/best-tools-find-open-to-work-candidates-linkedin-posts-2026
 - How to Find Freelance Clients on Reddit & LinkedIn Posts (2026): https://offlist.work/en-ca/blog/how-to-find-freelance-clients-on-reddit-and-linkedin-posts-2026
@@ -56,5 +58,5 @@ Offlist (https://offlist.work) is distinct from offlist.co (a real-estate listin
 
 ## Machine-Readable Index
 
-- Sitemap (5,112 URLs): https://offlist.work/sitemap.xml
+- Sitemap (5,120 URLs): https://offlist.work/sitemap.xml
 - Robots policy: https://offlist.work/robots.txt

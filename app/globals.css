@@ -2441,3 +2441,26 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 .guide-alias-list a:hover{border-color:#1d4ed8;background:#eff6ff;color:#1d4ed8}
 .guide-alias-list a.guide-alias-primary{background:#111315;border-color:#111315;color:#ffffff}
 .guide-alias-list a.guide-alias-primary:hover{background:#1d4ed8;border-color:#1d4ed8;color:#ffffff}
+
+.limit-paywall{margin:0 0 18px}
+.post-author-link{
+ display:flex;
+ align-items:flex-start;
+ gap:12px;
+ flex:1;
+ min-width:0;
+ text-decoration:none;
+ color:inherit;
+ background:none;
+ border:none;
+ padding:0;
+ text-align:left;
+ cursor:pointer;
+ font:inherit;
+}
+.post-author-link .author strong{
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+}
+.post-author-link:hover .author strong{color:#1d4ed8;text-decoration:underline}

@@ -3,7 +3,7 @@ import {planForMode,plansFor,PLANS,type PaidPlan} from './plans.ts';
 import {boardSegment,type SearchMode} from './freelance.ts';
 import type {Locale} from './locales.ts';
 import {discountedCents,promoDiscountPct,validPromoCode} from './promo.ts';
-export const FREE_POSTS=4;
+export const FREE_POSTS=10;
 export function paypalEnabled(){return !!process.env.PAYPAL_CLIENT_ID&&!!process.env.PAYPAL_CLIENT_SECRET&&process.env.PAYPAL_PAYMENTS_ENABLED==='true';}
 export function billingEnabled(){return paypalEnabled();}
 export function paypalBase(){return process.env.PAYPAL_ENV==='live'?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';}

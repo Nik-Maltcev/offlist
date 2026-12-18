@@ -2494,3 +2494,10 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
  .support-fab{width:42px!important;height:42px!important;padding:0!important;justify-content:center!important;border-radius:999px!important;opacity:.92}
  .support-fab span{display:none!important}
 }
+
+.topbar-offer-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--r-s);border:1px solid #f59e0b;background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#9a3412;font-size:12px;font-weight:700;white-space:nowrap;transition:transform .12s,box-shadow .15s,background .15s}
+.topbar-offer-btn:hover{background:linear-gradient(135deg,#ffedd5,#fed7aa);box-shadow:0 2px 8px rgba(234,88,12,.18);transform:translateY(-1px)}
+.topbar-offer-btn svg{color:#ea580c;flex:none}
+@media(max-width:760px){
+ .topbar-offer-btn{order:4;width:100%;justify-content:center;padding:7px 10px;font-size:12px}
+}

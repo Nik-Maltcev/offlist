@@ -20,14 +20,14 @@ export async function POST(request:Request){
   const raw=await request.text();if(raw.length>2048)return json({error:'Слишком большой запрос.'},400);
   const b=JSON.parse(raw||'{}'),action=String(b.action??''),store=accessStore();
   if(action==='checkout'){
-   if(b.plan!=='week'&&b.plan!=='month')return json({error:'Недоступный тариф.'},400);
-   const plan=b.plan as 'week'|'month';
+   if(b.plan!=='single'&&b.plan!=='week'&&b.plan!=='month')return json({error:'Недоступный тариф.'},400);
+   const plan=b.plan as 'single'|'week'|'month';
    const role=typeof b.role==='string'?b.role.trim().slice(0,120):'';
    if(!role)return json({error:'Укажите роль для пропуска.'},400);
    const mode=isSearchMode(b.mode)?b.mode:'jobs';
    const locale=isSiteLocale(b.locale)?b.locale:'en-ca';
    const searchId=typeof b.searchId==='string'?b.searchId.trim().slice(0,100):'';
-   const requestedPromo=validPromoCode(b.promo);
+   const requestedPromo=plan==='single'?'':validPromoCode(b.promo);
    const appliedPromo=requestedPromo&&!(await store.hasPaidHistory(user.userId))?requestedPromo:'';
    if(appliedPromo)await store.clearPendingPromo(user.userId,[PROMO_ORDER_SOURCE,PROMO_50_ORDER_SOURCE]);
    const passId=crypto.randomUUID();

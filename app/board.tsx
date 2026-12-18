@@ -176,10 +176,10 @@ export default function Board({locale='en-ca',mode='jobs'}:{locale?:Locale;mode?
   }catch(e){setError(e instanceof Error?e.message:t('Не удалось отменить подписку.'));}finally{setCancelling(false);}
  }
  const fmtDate=(ms:number)=>ms?new Date(ms).toLocaleDateString(ui.lang,{day:'numeric',month:'short'}):t('Дата неизвестна');
- const paid=access.plan==='week'||access.plan==='month';
+ const paid=access.plan==='single'||access.plan==='week'||access.plan==='month';
  const noBoard=access.plan==='free'&&!access.expired;
  const locked=access.expired||noBoard;
- const planLabel=access.expired?t('Пропуск истёк'):access.plan==='week'?t('Недельный пропуск'):access.plan==='month'?t('Месячная подписка'):t('Доска не открыта');
+ const planLabel=access.expired?t('Пропуск истёк'):access.plan==='single'?(locale==='ru'?'Разовый поиск':'Single Search'):access.plan==='week'?t('Недельный пропуск'):access.plan==='month'?t('Месячная подписка'):t('Доска не открыта');
  const planMessage=access.expired?t('Пропуск истёк: новые посты не собираются, а выдача поиска снова ограничена 20 постами. Данные сохранены — отмечайте статусы и ведите заметки.'):paid?t('Пропуск открывает полную выдачу поисков по его ролям и собирает новые посты на эту доску.'):t('Доска открывается после покупки пропуска. В поиске первые 20 постов бесплатно после входа.');
  const showUpgrade=access.billingReady&&access.plan!=='month';
  const upgradeLabel=access.expired||paid?t('Продлить пропуск'):t('Купить пропуск');

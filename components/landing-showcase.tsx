@@ -12,7 +12,7 @@ type Props={
  mode:SearchMode;
  onRunDemo:()=>void;
  onSelectMode:(mode:SearchMode)=>void;
- onSelectPlan:(plan:'week'|'month')=>void;
+ onSelectPlan:(plan:'single'|'week'|'month')=>void;
  promoCode?:string;
  onApplyPromo?:(code:string)=>void;
  onClearPromo?:()=>void;

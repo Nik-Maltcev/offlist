@@ -50,7 +50,7 @@ export async function createPassCheckout(passId:string,userId:string,plan:PaidPl
  const pct=promoDiscountPct(validPromo);
  const amountCents=validPromo?discountedCents(p.amountCents,validPromo):p.amountCents;
  const path='/'+locale+boardSegment(mode),q='?pass='+encodeURIComponent(passId)+(searchId?'&search='+encodeURIComponent(searchId.slice(0,100)):'');
- const desc=('Offlist '+(plan==='week'?'Week Pass':'Monthly')+(validPromo?` (${validPromo} -${pct}%)`:'')+' — '+role).slice(0,127);
+ const desc=('Offlist '+(plan==='single'?'Single Search':plan==='week'?'Week Pass':'Monthly')+(validPromo?` (${validPromo} -${pct}%)`:'')+' — '+role).slice(0,127);
  const order=await paypalRequest('',{method:'POST',body:JSON.stringify({intent:'CAPTURE',
   purchase_units:[{reference_id:passId,custom_id:userId,description:desc,amount:{currency_code:p.currency.toUpperCase(),value:(amountCents/100).toFixed(2)}}],
   application_context:{brand_name:'Offlist',landing_page:'BILLING',user_action:'PAY_NOW',shipping_preference:'NO_SHIPPING',

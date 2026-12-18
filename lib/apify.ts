@@ -4,7 +4,8 @@ import {periodOptions} from './search-period.ts';
 
 export const ACTOR_ID = 'buIWk2uOUzTmcLsuB';
 export const APIFY_ROOT = 'https://api.apify.com/v2';
-export const MAX_POSTS_PER_QUERY = 250;
+export const MAX_POSTS_PER_QUERY = 100;
+export const PAID_APIFY_MAX_QUERIES = 5;
 export const FREE_SEARCH_LIMIT = 3;
 export const FREE_SEARCH_WINDOW_MS = 30 * 86400000;
 export const FREE_APIFY_MAX_POSTS = 40;
@@ -23,8 +24,9 @@ export function actorInput(b:SearchInput,aliases:string[]=[],opts?:{maxPosts?:nu
  // searches, but 150 records for Russian relevance-sorted controls. The exact
  // selected date range is still enforced server-side before AI analysis.
  const allQueries=queries({...b,aliases:[b.aliases,...aliases].join(',')},b.language);
- const searchQueries=opts?.maxQueries&&allQueries.length>opts.maxQueries
-  ?[...allQueries.slice(0,opts.maxQueries-1),allQueries[allQueries.length-1]]
+ const maxQueries=opts?.maxQueries??PAID_APIFY_MAX_QUERIES;
+ const searchQueries=allQueries.length>maxQueries
+  ?[...allQueries.slice(0,maxQueries-1),allQueries[allQueries.length-1]]
   :allQueries;
  const maxPosts=opts?.maxPosts??MAX_POSTS_PER_QUERY;
  return {searchQueries,maxPosts,postedLimit:({0:'any',1:'24h',7:'week',14:'month',30:'month'} as Record<number,string>)[b.days],sortBy:b.mode==='hr'&&b.language==='ru'?'relevance':'date',profileScraperMode:'short',scrapeComments:false,scrapeReactions:false};

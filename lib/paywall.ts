@@ -3,7 +3,7 @@ import {planForMode,plansFor,PLANS,type PaidPlan} from './plans.ts';
 import {boardSegment,type SearchMode} from './freelance.ts';
 import type {Locale} from './locales.ts';
 import {discountedCents,promoDiscountPct,validPromoCode} from './promo.ts';
-export const FREE_POSTS=10;
+export const FREE_POSTS=4;
 export function paypalEnabled(){return !!process.env.PAYPAL_CLIENT_ID&&!!process.env.PAYPAL_CLIENT_SECRET&&process.env.PAYPAL_PAYMENTS_ENABLED==='true';}
 export function billingEnabled(){return paypalEnabled();}
 export function paypalBase(){return process.env.PAYPAL_ENV==='live'?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';}
@@ -53,7 +53,7 @@ export async function createPassCheckout(passId:string,userId:string,plan:PaidPl
  const desc=('Offlist '+(plan==='week'?'Week Pass':'Monthly')+(validPromo?` (${validPromo} -${pct}%)`:'')+' — '+role).slice(0,127);
  const order=await paypalRequest('',{method:'POST',body:JSON.stringify({intent:'CAPTURE',
   purchase_units:[{reference_id:passId,custom_id:userId,description:desc,amount:{currency_code:p.currency.toUpperCase(),value:(amountCents/100).toFixed(2)}}],
-  application_context:{brand_name:'Offlist',user_action:'PAY_NOW',shipping_preference:'NO_SHIPPING',
+  application_context:{brand_name:'Offlist',landing_page:'BILLING',user_action:'PAY_NOW',shipping_preference:'NO_SHIPPING',
    return_url:base.origin+path+q,cancel_url:base.origin+path+q+'&payment=cancelled'}})});
  const link=(order.links||[]).find((l:any)=>l.rel==='approve'||l.rel==='payer-action');
  const url=paypalApproveUrl(link?.href);

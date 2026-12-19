@@ -6,8 +6,9 @@ export function LanguageSwitch({locale,section='',paths}:{locale:Locale;section?
  const [suffix,setSuffix]=useState('');
  useEffect(()=>{setSuffix(paths?'':window.location.search);},[paths]);
  const aria=locale==='de'?'Sprache wählen':locale==='fr'?'Choisir la langue':locale==='pt-br'?'Escolher idioma':'Choose language';
+ const remember=(l:SiteLocale)=>{try{document.cookie='offlist_locale='+encodeURIComponent(l)+'; path=/; max-age=31536000; SameSite=Lax';}catch{}};
  return <>
-  <nav className="language-switch" aria-label={aria}>{publicLocales.map(l=>{const target=paths?.[l]??('/'+l+section);return <a key={l} lang={localeInfo[l].lang} hrefLang={localeInfo[l].lang} href={target+suffix} onClick={event=>{if(!paths)event.currentTarget.href=target+window.location.search;}} aria-current={locale===l?'page':undefined}>{localeInfo[l].label}</a>;})}</nav>
-  <select className="language-select-mobile" aria-label={aria} value={publicLocales.includes(locale as SiteLocale)?locale:'en-ca'} onChange={e=>{const l=e.target.value as SiteLocale;const target=paths?.[l]??('/'+l+section);window.location.assign(target+(paths?'':window.location.search));}}>{publicLocales.map(l=><option key={l} value={l}>{shortLabel[l]}</option>)}</select>
+  <nav className="language-switch" aria-label={aria}>{publicLocales.map(l=>{const target=paths?.[l]??('/'+l+section);return <a key={l} lang={localeInfo[l].lang} hrefLang={localeInfo[l].lang} href={target+suffix} onClick={event=>{remember(l);if(!paths)event.currentTarget.href=target+window.location.search;}} aria-current={locale===l?'page':undefined}>{localeInfo[l].label}</a>;})}</nav>
+  <select className="language-select-mobile" aria-label={aria} value={publicLocales.includes(locale as SiteLocale)?locale:'en-ca'} onChange={e=>{const l=e.target.value as SiteLocale;remember(l);const target=paths?.[l]??('/'+l+section);window.location.assign(target+(paths?'':window.location.search));}}>{publicLocales.map(l=><option key={l} value={l}>{shortLabel[l]}</option>)}</select>
  </>;
 }

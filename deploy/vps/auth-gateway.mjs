@@ -7,8 +7,32 @@ import {fileURLToPath} from 'node:url';
 import {accountPage} from './account-page.mjs';
 
 const cookieName='__Host-offlist_session',oauthCookieName='__Host-offlist_oauth',digest=value=>createHash('sha256').update(value).digest('hex');
+const TRUSTED_DOMAINS=new Set(['gmail.com','googlemail.com','outlook.com','hotmail.com','live.com','msn.com','icloud.com','me.com','mac.com','yahoo.com','yahoo.co.uk','yahoo.ca','yahoo.fr','yahoo.de','yahoo.com.br','proton.me','protonmail.com','pm.me','fastmail.com','hey.com','aol.com','zoho.com','yandex.ru','yandex.com','mail.ru','bk.ru','list.ru','inbox.ru','gmx.de','gmx.net','web.de','t-online.de','orange.fr','free.fr','sfr.fr','laposte.net','uol.com.br','bol.com.br','terra.com.br','globo.com','example.com']);
+const DISPOSABLE_DOMAINS=new Set(['euploading.com','mailinator.com','guerrillamail.com','guerrillamail.net','guerrillamail.org','guerrillamailblock.com','sharklasers.com','grr.la','pokemail.net','spam4.me','yopmail.com','yopmail.fr','yopmail.net','10minutemail.com','10minutemail.net','temp-mail.org','temp-mail.io','tempmail.com','tempmail.net','tempmailo.com','1secmail.com','1secmail.org','1secmail.net','trashmail.com','trashmail.net','throwawaymail.com','getnada.com','nada.email','maildrop.cc','mohmal.com','dispostable.com','dropmail.me','tmpmail.org','tmpmail.net','tmailor.com','mailnesia.com','burnermail.io','inboxes.com','emailondeck.com','fakemail.net','mytemp.email','mailpoof.com','mintemail.com','tempinbox.com','fakeinbox.com','wegwerfmail.de','jetable.org','anonbox.net','disposablemail.com','mail7.io','mailcatch.com','harakirimail.com','crazymailing.com','byom.de','inboxbear.com','moakt.com','moakt.ws','tempr.email','internxt.com']);
+const DISPOSABLE_RE=/(^|\.)(temp-?mail|10min(ute)?mail|throwaway|trash-?mail|guerrillamail|mailinator|yopmail|1secmail|fake-?mail|burner-?mail|disposable|dropmail|tmpmail|tmailor|euploading)\./i;
+const disposableCache=new Map();
+export async function isDisposableEmail(email,{remote=true}={}){
+ const domain=(String(email||'').split('@')[1]||'').trim().toLowerCase();
+ if(!domain)return true;
+ if(TRUSTED_DOMAINS.has(domain))return false;
+ if(DISPOSABLE_DOMAINS.has(domain)||DISPOSABLE_RE.test(domain))return true;
+ const cached=disposableCache.get(domain);
+ if(cached&&cached.exp>Date.now())return cached.val;
+ if(!remote)return false;
+ try{
+  const r=await fetch('https://disposable.debounce.io/?email='+encodeURIComponent(email),{headers:{'User-Agent':'Offlist/1.0'},signal:AbortSignal.timeout(2500)});
+  if(r.ok){
+   const data=await r.json();
+   const val=data?.disposable==='true'||data?.disposable===true;
+   if(disposableCache.size>5000)disposableCache.clear();
+   disposableCache.set(domain,{val,exp:Date.now()+86400000});
+   return val;
+  }
+ }catch{}
+ return false;
+}
 export function safeReturn(value){try{const url=new URL(value||'/en-ca','https://offlist.work');return url.origin==='https://offlist.work'&&!url.pathname.startsWith('/auth')?url.pathname+url.search:'/en-ca';}catch{return '/en-ca';}}
-export function createGateway({database,origin='https://offlist.work',upstream='http://127.0.0.1:8787',secure=true,clock=Date.now,sendMail,mailReady=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM),googleClientId=process.env.GOOGLE_CLIENT_ID||'',googleClientSecret=process.env.GOOGLE_CLIENT_SECRET||''}={}){
+export function createGateway({database,origin='https://offlist.work',upstream='http://127.0.0.1:8787',secure=true,clock=Date.now,sendMail,mailReady=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM),googleClientId=process.env.GOOGLE_CLIENT_ID||'',googleClientSecret=process.env.GOOGLE_CLIENT_SECRET||'',checkDisposable=isDisposableEmail}={}){
  const googleReady=Boolean(googleClientId&&googleClientSecret);
  const db=new DatabaseSync(database);
  db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
@@ -56,6 +80,7 @@ export function createGateway({database,origin='https://offlist.work',upstream='
     if(limited('send:'+ip,10,15*60000))return page(429,{error:'Too many requests. Please try again in 15 minutes.'});
     const values=await form(),email=(values.get('email')||'').trim().toLowerCase(),returnTo=safeReturn(values.get('return_to'));
     if(email.length>254||!/^[^\s<>@"\\]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/i.test(email))return page(400,{returnTo,error:'Enter a valid email address.'});
+    if(await checkDisposable(email))return page(400,{returnTo,error:'Temporary or disposable email addresses are not supported. Please sign in with Google or a real personal/work email.'});
     if(limited('email:'+digest(email),1,60000))return page(429,{returnTo,error:'A link was requested recently. Wait a minute before requesting another.'});
     if(limited('mail-budget',100,86400000))return page(429,{returnTo,error:'Email sign-in is temporarily unavailable. Please try again later.'});
     db.prepare('DELETE FROM magic_links WHERE expires_at<?').run(clock());

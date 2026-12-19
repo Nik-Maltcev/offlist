@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
-import {createGateway,safeReturn} from '../deploy/vps/auth-gateway.mjs';
+import {createGateway,isDisposableEmail,safeReturn} from '../deploy/vps/auth-gateway.mjs';
 
 test('return links stay on Offlist and cannot loop into authentication',()=>{
  for(const value of ['//evil.test','https://evil.test','/auth/logout','/auth'])assert.equal(safeReturn(value),'/en-ca');
@@ -57,4 +57,17 @@ test('failed email delivery removes unusable tokens and resend requests are thro
  const gateway=createGateway({database:':memory:',secure:false,mailReady:true,sendMail:async()=>{throw new Error('upstream failure');}});gateway.server.listen(0,'127.0.0.1');await once(gateway.server,'listening');t.after(()=>gateway.close());
  const send=()=>fetch('http://127.0.0.1:'+gateway.server.address().port+'/auth/send',{method:'POST',headers:{Origin:'https://offlist.work'},body:'email=alice%40example.com'});
  assert.equal((await send()).status,502);assert.equal(gateway.db.prepare('SELECT count(*) n FROM magic_links').get().n,0);assert.equal((await send()).status,429);
+});
+
+test('disposable and temporary emails are rejected before sending magic links',async t=>{
+ assert.equal(await isDisposableEmail('lurettelouis1976@euploading.com',{remote:false}),true);
+ assert.equal(await isDisposableEmail('spam@mailinator.com',{remote:false}),true);
+ assert.equal(await isDisposableEmail('user@gmail.com',{remote:false}),false);
+ const emails=[];
+ const gateway=createGateway({database:':memory:',secure:false,mailReady:true,sendMail:async m=>emails.push(m),checkDisposable:e=>isDisposableEmail(e,{remote:false})});
+ gateway.server.listen(0,'127.0.0.1');await once(gateway.server,'listening');t.after(()=>gateway.close());
+ const r=await fetch('http://127.0.0.1:'+gateway.server.address().port+'/auth/send',{method:'POST',headers:{Origin:'https://offlist.work','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({email:'fake@euploading.com'})});
+ assert.equal(r.status,400);
+ assert.match(await r.text(),/disposable|Temporary/i);
+ assert.equal(emails.length,0);
 });

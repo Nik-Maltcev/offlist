@@ -2505,3 +2505,14 @@ main{max-width:1480px;width:100%;padding:24px clamp(20px,3vw,44px) 0}
 .demo-cta-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px;padding:18px 20px;border-radius:var(--r-l);border:1px solid #f59e0b;background:linear-gradient(135deg,#fff7ed,#ffffff);box-shadow:var(--shadow-1)}
 .demo-cta-card h3{margin:0 0 4px;font-size:16px;color:var(--ink)}
 .demo-cta-card p{margin:0;font-size:13px;color:var(--muted)}
+
+/* Trust badges & PDF Snapshot button */
+.trust-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:var(--r-s);font-size:11px;font-weight:600;border:1px solid transparent}
+.trust-tag.is-founder{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.trust-tag.is-hm{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
+.trust-tag.is-agency{background:#f3f4f6;color:#4b5563;border-color:#d1d5db}
+.trust-tag.is-fresh{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+.trust-tag.is-scam{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.post-foot-actions{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
+.snapshot-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:var(--r-s);border:1px solid var(--line);background:#faf9f5;color:#44443f;font-size:12px;font-weight:500;transition:background .15s,border-color .15s,color .15s}
+.snapshot-btn:hover{background:#fff;border-color:#c23600;color:#c23600}

@@ -15,7 +15,7 @@ export function GET(){
   const links=xmlLinks(blogArticleAlternates(article.topicKey));
   return `<url><loc>${siteOrigin}${blogArticlePath(article.locale,article.slug)}</loc><lastmod>${article.updatedAt}</lastmod>${links}</url>`;
  });
- const guideUrls=guideAllEntries().map(guide=>{
+ const guideUrls=guideAllEntries().filter(guide=>!guide.city).map(guide=>{
   const links=xmlLinks(guideAlternatesForEntry(guide));
   return `<url><loc>${siteOrigin}${guidePath(guide.locale,guide.slug)}</loc><lastmod>${guide.updatedAt}</lastmod>${links}</url>`;
  });
